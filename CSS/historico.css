@@ -190,32 +190,78 @@
 
 .history-item-actions {
     display: flex;
-    justify-content: flex-end;
-    padding-top: 8px;
+    justify-content: center;
+    padding-top: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
 }
 
-.history-unmark-btn {
+.history-unmark-btn,
+.history-pending-remove-btn,
+.history-pending-mark-btn {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 16px;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.history-unmark-btn {
     border: 1px solid var(--line);
-    border-radius: 10px;
     background: transparent;
     color: var(--text);
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .history-unmark-btn:hover {
     background: var(--bg);
     border-color: #bfaeb0;
+    transform: translateY(-1px);
 }
 
 .history-unmark-btn:active {
     background: var(--surface-2);
+    transform: translateY(0);
+}
+
+.history-pending-remove-btn {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--muted);
+}
+
+.history-pending-remove-btn:hover {
+    background: var(--bg);
+    border-color: #bfaeb0;
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+.history-pending-remove-btn:active {
+    transform: translateY(0);
+}
+
+.history-pending-mark-btn {
+    border: 2px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    box-shadow: 0 4px 14px rgba(141, 53, 68, 0.15);
+}
+
+.history-pending-mark-btn:hover {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(141, 53, 68, 0.25);
+}
+
+.history-pending-mark-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(141, 53, 68, 0.15);
 }
 
 /* Estado vazio */
@@ -276,9 +322,42 @@
     .history-unmark-btn:hover {
         background: #282321;
         border-color: #746661;
+        transform: translateY(-1px);
     }
 
     .history-unmark-btn:active {
         background: #312c2a;
+        transform: translateY(0);
+    }
+
+    .history-pending-remove-btn:hover {
+        background: var(--bg);
+        border-color: #746661;
+        color: var(--text);
+        transform: translateY(-1px);
+    }
+
+    .history-pending-remove-btn:active {
+        transform: translateY(0);
+    }
+
+    .history-pending-mark-btn {
+        border: 2px solid var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+        box-shadow: 0 4px 14px rgba(197, 109, 124, 0.2);
+    }
+
+    .history-pending-mark-btn:hover {
+        background: var(--accent);
+        color: #ffffff;
+        border-color: var(--accent-dark);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(197, 109, 124, 0.35);
+    }
+
+    .history-pending-mark-btn:active {
+        transform: translateY(0);
+        box-shadow: 0 2px 8px rgba(197, 109, 124, 0.2);
     }
 }

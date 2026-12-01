@@ -44,6 +44,22 @@ let categoriaSelecionada = "Todas";
 let ultimoTituloSorteado = "";
 
 /* ==========================================================
+   3.5. PENDENTES STORAGE
+   ========================================================== */
+
+function obterPendentes() {
+    try {
+        return JSON.parse(localStorage.getItem("pendentesEncontros") || "[]");
+    } catch {
+        return [];
+    }
+}
+
+function salvarPendentes(pendentes) {
+    localStorage.setItem("pendentesEncontros", JSON.stringify(pendentes));
+}
+
+/* ==========================================================
    3.5. CARREGAR ENCONTROS DO JSON
    ========================================================== */
 
@@ -113,14 +129,19 @@ function atualizarMensagemDaCategoria() {
 
 function obterEncontrosDisponiveis() {
     const historico = obterHistorico();
+    const pendentes = obterPendentes();
     const titulosMarcados = new Set(historico.map(item => `${item.titulo}|${item.categoria}`));
+    const titulosPendentes = new Set(pendentes.map(item => `${item.titulo}|${item.categoria}`));
 
     let base = categoriaSelecionada === "Todas"
         ? encontros
         : encontros.filter((encontro) => encontro.categoria === categoriaSelecionada);
 
-    // Filter out items already marked as done/heard
-    return base.filter(encontro => !titulosMarcados.has(`${encontro.titulo}|${encontro.categoria}`));
+    // Filter out items already marked as done/heard AND items marked as pending
+    return base.filter(encontro => 
+        !titulosMarcados.has(`${encontro.titulo}|${encontro.categoria}`) &&
+        !titulosPendentes.has(`${encontro.titulo}|${encontro.categoria}`)
+    );
 }
 
 function evitarRepeticaoImediata(encontrosDisponiveis) {
@@ -200,6 +221,7 @@ function exibirResultado(encontro) {
 
     // Handle mark button
     atualizarBotaoMarcar(encontro);
+        atualizarBotaoPendente(encontro);
 
     painelDeResultado.style.display = "block";
     painelDeResultado.classList.add("show");
@@ -218,16 +240,37 @@ function atualizarBotaoMarcar(encontro) {
     const jaMarcado = historico.some(item => item.titulo === encontro.titulo && item.categoria === encontro.categoria);
 
     if (jaMarcado) {
-        botaoMarcar.textContent = encontro.categoria === "Músicas" ? "✓ Marcada como ouvida" : "✓ Marcado como feito";
+            botaoMarcar.textContent = encontro.categoria === "Músicas" ? "✓ Marcada como ouvida" : "✓ Marcada como feita";
         botaoMarcar.classList.add("marked");
         botaoMarcar.setAttribute("data-action", "unmark");
     } else {
-        botaoMarcar.textContent = encontro.categoria === "Músicas" ? "Marcar como ouvida" : "Marcar como feito";
+            botaoMarcar.textContent = encontro.categoria === "Músicas" ? "Marcar como ouvida" : "Marcar como feita";
         botaoMarcar.classList.remove("marked");
         botaoMarcar.setAttribute("data-action", "mark");
     }
-    acoesResultado.style.display = "block";
+    // Remove inline display to let CSS flex layout work
+    acoesResultado.style.display = "";
 }
+
+    function atualizarBotaoPendente(encontro) {
+        const pendentes = obterPendentes();
+        const botaoPendente = document.getElementById("pending-btn");
+        if (!botaoPendente) return;
+
+        const jaPendente = pendentes.some(item => item.titulo === encontro.titulo && item.categoria === encontro.categoria);
+
+        if (jaPendente) {
+            botaoPendente.textContent = "Remover dos Pendentes";
+            botaoPendente.classList.add("pending-active");
+            botaoPendente.setAttribute("data-action", "remove-pending");
+        } else {
+            botaoPendente.textContent = "Marcar como Pendente";
+            botaoPendente.classList.remove("pending-active");
+            botaoPendente.setAttribute("data-action", "add-pending");
+        }
+            // Remove inline display to let CSS flex layout work
+            botaoPendente.style.display = "";
+    }
 
 function alternarMarcar() {
     if (!encontroAtual) return;
@@ -249,7 +292,7 @@ function alternarMarcar() {
             data: new Date().toISOString()
         });
         salvarHistorico(historico);
-        mensagemDeStatus.textContent = encontroAtual.categoria === "Músicas" ? "Marcada como ouvida!" : "Marcado como feito!";
+        mensagemDeStatus.textContent = encontroAtual.categoria === "Músicas" ? "Marcada como ouvida!" : "Marcada como feita!";
     } else {
         // Remove from history
         const index = historico.findIndex(item => item.titulo === encontroAtual.titulo && item.categoria === encontroAtual.categoria);
@@ -257,11 +300,46 @@ function alternarMarcar() {
             historico.splice(index, 1);
             salvarHistorico(historico);
             mensagemDeStatus.textContent = "Desmarcado! Voltará a aparecer nas surpresas.";
+            }
         }
+
+        atualizarBotaoMarcar(encontroAtual);
     }
 
-    atualizarBotaoMarcar(encontroAtual);
-}
+    function alternarPendente() {
+        if (!encontroAtual) return;
+
+        const botaoPendente = document.getElementById("pending-btn");
+        const acao = botaoPendente.getAttribute("data-action");
+        const pendentes = obterPendentes();
+
+        if (acao === "add-pending") {
+            // Add to pending
+            pendentes.push({
+                titulo: encontroAtual.titulo,
+                categoria: encontroAtual.categoria,
+                icone: encontroAtual.icone,
+                descricao: encontroAtual.descricao,
+                duracao: encontroAtual.duracao,
+                custo: encontroAtual.custo || null,
+                link: encontroAtual.link || null,
+                linkTexto: encontroAtual.linkTexto || null,
+                data: new Date().toISOString()
+            });
+            salvarPendentes(pendentes);
+            mensagemDeStatus.textContent = "Marcado como pendente! Aparecerá no Histórico/Pendentes.";
+        } else {
+            // Remove from pending
+            const index = pendentes.findIndex(item => item.titulo === encontroAtual.titulo && item.categoria === encontroAtual.categoria);
+            if (index !== -1) {
+                pendentes.splice(index, 1);
+                salvarPendentes(pendentes);
+                mensagemDeStatus.textContent = "Removido dos pendentes! Voltará a aparecer nas surpresas.";
+            }
+        }
+
+        atualizarBotaoPendente(encontroAtual);
+    }
 
 function obterHistorico() {
     try {
@@ -287,6 +365,7 @@ botaoSurpresa.addEventListener("click", sortearEncontro);
 botaoSortearNovamente.addEventListener("click", sortearEncontro);
 botaoRecolher?.addEventListener("click", recolherResultado);
 botaoMarcar?.addEventListener("click", alternarMarcar);
+document.getElementById("pending-btn")?.addEventListener("click", alternarPendente);
 
 /* ==========================================================
    8. MENU HAMBÚRGUER
@@ -434,6 +513,6 @@ function resetarFotoPerfil() {
         brandMark.style.backgroundImage = "";
         brandMark.style.backgroundSize = "";
         brandMark.style.backgroundPosition = "";
-        brandMark.textContent = "R + L";
+        brandMark.textContent = "R + PP";
     }
 }

@@ -75,5 +75,24 @@
     </noscript>
 
     <script src="../JS/Poemas.js"></script>
+        <script>
+            // Load saved profile photo on init
+            function atualizarFotoPerfil(fotoDataUrl) {
+                const brandMark = document.querySelector(".brand-mark");
+                if (brandMark) {
+                    brandMark.style.backgroundImage = `url(${fotoDataUrl})`;
+                    brandMark.style.backgroundSize = "cover";
+                    brandMark.style.backgroundPosition = "center";
+                    brandMark.textContent = "";
+                }
+            }
+            function carregarFotoPerfilSalva() {
+                const fotoSalva = localStorage.getItem("profilePhoto");
+                if (fotoSalva) {
+                    atualizarFotoPerfil(fotoSalva);
+                }
+            }
+            carregarFotoPerfilSalva();
+        </script>
 </body>
 </html>

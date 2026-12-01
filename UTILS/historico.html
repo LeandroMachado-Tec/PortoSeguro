@@ -8,7 +8,7 @@
     <meta name="color-scheme" content="light dark">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
 
-    <title>Porto Seguro | Histórico</title>
+    <title>Porto Seguro | Histórico/Pendentes</title>
 
     <link rel="stylesheet" href="../CSS/style.css">
     <link rel="stylesheet" href="../CSS/historico.css">
@@ -27,11 +27,11 @@
             </header>
 
             <section class="intro">
-                <p class="eyebrow">Histórico</p>
-                <h1>Encontros marcados</h1>
+                            <p class="eyebrow">Histórico/Pendentes</p>
+                            <h1>Encontros marcados & Pendentes</h1>
                 <p class="intro-copy">
-                    Aqui ficam guardados os momentos que vocês já viveram.
-                    Toque em "Desmarcar" para que voltem a aparecer nas surpresas.
+                                Aqui ficam guardados os momentos que vocês já viveram e os itens marcados como pendentes.
+                                Toque em "Desmarcar" ou "Remover dos Pendentes" para que voltem a aparecer nas surpresas.
                 </p>
             </section>
 
@@ -91,6 +91,15 @@
                         <span class="choice-icon" aria-hidden="true">M</span>
                         <span class="choice-name">Músicas</span>
                     </button>
+                                        <button
+                                            type="button"
+                                            class="choice"
+                                            data-cat="Pendentes"
+                                            aria-pressed="false"
+                                        >
+                                            <span class="choice-icon" aria-hidden="true">⏳</span>
+                                            <span class="choice-name">Pendentes</span>
+                                        </button>
                 </div>
 
                 <p id="history-status" class="status" aria-live="polite"></p>
@@ -104,12 +113,31 @@
                 <div class="empty-state">
                     <span class="empty-icon" aria-hidden="true">📭</span>
                     <h2>Nada por aqui ainda</h2>
-                    <p>Quando você marcar encontros como feitos ou músicas como ouvidas, eles aparecerão aqui.</p>
+                                <p>Quando você marcar encontros como feitos/feitas, músicas como ouvidas ou itens como pendentes, eles aparecerão aqui.</p>
                 </div>
             </section>
         </div>
     </main>
 
     <script src="../JS/historico.js"></script>
+        <script>
+            // Load saved profile photo on init
+            function atualizarFotoPerfil(fotoDataUrl) {
+                const brandMark = document.querySelector(".brand-mark");
+                if (brandMark) {
+                    brandMark.style.backgroundImage = `url(${fotoDataUrl})`;
+                    brandMark.style.backgroundSize = "cover";
+                    brandMark.style.backgroundPosition = "center";
+                    brandMark.textContent = "";
+                }
+            }
+            function carregarFotoPerfilSalva() {
+                const fotoSalva = localStorage.getItem("profilePhoto");
+                if (fotoSalva) {
+                    atualizarFotoPerfil(fotoSalva);
+                }
+            }
+            carregarFotoPerfilSalva();
+        </script>
 </body>
 </html>

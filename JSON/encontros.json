@@ -66,6 +66,22 @@
     {
         "categoria": "Um lugar para ir",
         "icone": "🗺️",
+        "titulo": "Ir ao Atacadão dos Doces",
+        "descricao": "Quando você escolher esse, vamos naquele lugar que sempre pensamos em ir <3",
+        "duracao": "10 a 15 minutos",
+        "custo": "R$ 0-40"
+    },
+    {
+        "categoria": "Um lugar para ir",
+        "icone": "🗺️",
+        "titulo": "Vamos no Darling Diner",
+        "descricao": "Quando você escolher esse, vamos naquele lugar que quem mais queria ela o Leandro rsrs <3",
+        "duracao": "1 a 3 horas",
+        "custo": "R$ 30-100"
+    },
+    {
+        "categoria": "Um lugar para ir",
+        "icone": "🗺️",
         "titulo": "Passeio Especial",
         "descricao": "Vamos para um lugar especial: Praia, Sítio, Cinema, Sorveteria ou Restaurante",
         "duracao": "2 a 3 horas",
@@ -300,6 +316,15 @@
         "descricao": "Não importa o tempo, a distância, o momento, meu PRIMEIRO pensamento é SEMPRE você, você é uma mistura de sentimentos sem fimmm, uma amor que não dá pra explicar apenas com palavras ❤️ <3",
         "duracao": "4 min 28 seg",
         "link": "https://www.youtube.com/watch?v=aoduQLwSVnQ",
+        "linkTexto": "Ouvir no YouTube"
+    },
+    {
+        "categoria": "Músicas",
+        "icone": "🎵",
+        "titulo": "Portugal",
+        "descricao": "Independentemente do que acontencer, Independentemente de onde estivermos, Independentemente de quando, eu sempre vou querer você na minha vida, você é MEU TUDO, minha VIDA ❤️ <3",
+        "duracao": "3 min 36 seg",
+        "link": "https://www.youtube.com/watch?v=XH5YNyarSL4",
         "linkTexto": "Ouvir no YouTube"
     }
 ]

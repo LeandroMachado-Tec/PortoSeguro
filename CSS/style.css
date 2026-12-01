@@ -720,33 +720,78 @@ button:focus-visible {
 }
 
 /* ==========================================================
-   8.5. BOTÃO MARCAR
+   8.5. BOTÕES DE AÇÃO DO RESULTADO
    ========================================================== */
 
 .result-actions {
-    margin-top: 14px;
-    padding-top: 14px;
+    margin-top: 18px;
+    padding-top: 18px;
     border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+}
+
+.result-actions .pending-btn,
+.result-actions .mark-btn {
+    width: 100%;
+    max-width: 320px;
+    padding: 16px 24px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pending-btn {
+    border: 2px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    box-shadow: 0 4px 14px rgba(141, 53, 68, 0.15);
+}
+
+.pending-btn:hover {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(141, 53, 68, 0.25);
+}
+
+.pending-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(141, 53, 68, 0.15);
+}
+
+.pending-btn.pending-active {
+    background: var(--surface-2);
+    border-color: var(--line);
+    color: var(--muted);
+    box-shadow: none;
+}
+
+.pending-btn.pending-active:hover {
+    background: var(--bg);
+    border-color: #bfaeb0;
+    color: var(--text);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .mark-btn {
-    width: 100%;
-    padding: 14px 18px;
     border: 1px solid var(--accent);
-    border-radius: 13px;
     background: var(--accent-soft);
     color: var(--accent-dark);
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
 
 .mark-btn:hover {
     background: var(--accent);
     color: #ffffff;
     border-color: var(--accent-dark);
-    transform: translateY(-1px);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(141, 53, 68, 0.25);
 }
 
 .mark-btn:active {
@@ -763,6 +808,34 @@ button:focus-visible {
     background: var(--bg);
     border-color: #bfaeb0;
     color: var(--text);
+    transform: translateY(-1px);
+}
+
+/* Botão "Quero ver outra opção" - mais destaque */
+.again {
+    width: 100%;
+    max-width: 320px;
+    margin-top: 10px;
+    padding: 14px 24px;
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.again:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-dark);
+    color: var(--accent-dark);
+    transform: translateY(-2px);
+}
+
+.again:active {
+    transform: translateY(0);
 }
 
 @keyframes result-in {
@@ -977,4 +1050,80 @@ button:focus-visible {
         border-color: #746661;
         color: var(--text);
     }
+
+    .pending-btn {
+    border: 2px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    box-shadow: 0 4px 14px rgba(197, 109, 124, 0.2);
+}
+
+.pending-btn:hover {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(197, 109, 124, 0.35);
+}
+
+.pending-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(197, 109, 124, 0.2);
+}
+
+.pending-btn.pending-active {
+    background: var(--surface-2);
+    border-color: var(--line);
+    color: var(--muted);
+    box-shadow: none;
+}
+
+.pending-btn.pending-active:hover {
+    background: var(--bg);
+    border-color: #746661;
+    color: var(--text);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.mark-btn:hover {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(197, 109, 124, 0.35);
+}
+
+.mark-btn:active {
+    transform: translateY(0);
+}
+
+.mark-btn.marked {
+    background: var(--surface-2);
+    border-color: var(--line);
+    color: var(--muted);
+}
+
+.mark-btn.marked:hover {
+    background: var(--bg);
+    border-color: #746661;
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+.again {
+    border: 2px solid var(--accent);
+    color: var(--accent);
+}
+
+.again:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-dark);
+    color: var(--accent-dark);
+    transform: translateY(-2px);
+}
+
+.again:active {
+    transform: translateY(0);
+}
 }

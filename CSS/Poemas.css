@@ -283,6 +283,12 @@
     box-shadow: 0 0 22px rgba(180, 92, 255, 0.45);
 }
 
+/* Quando há foto de perfil, remover o gradiente e sombra */
+.poemas-app .brand-mark[style*="background-image"] {
+    background: none;
+    box-shadow: none;
+}
+
 .poemas-app .intro {
     margin-bottom: 22px;
 }

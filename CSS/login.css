@@ -299,6 +299,11 @@
     color: var(--accent);
 }
 
+/* Centraliza o botão (usado no link "Voltar") */
+.link-button--center {
+    align-self: center;
+}
+
 /* ---------- Botão de envio ---------- */
 
 .btn-submit {

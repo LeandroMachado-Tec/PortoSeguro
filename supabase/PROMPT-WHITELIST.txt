@@ -1,0 +1,215 @@
+===============================================================================
+PROMPT PARA O ASSISTENTE DO SUPABASE (Supabase AI / SQL Editor)
+===============================================================================
+Cole o texto abaixo (a partir de "TAREFA:") no Supabase AI ou diretamente no
+SQL Editor do seu projeto: https://supabase.com/dashboard/project/tahnsujhnsephjulkauy/sql
+===============================================================================
+
+TAREFA:
+Criar e ativar um mecanismo de WHITELIST (lista de e-mails autorizados) no
+projeto Supabase "PortoSeguro", para que somente contas de e-mail explicitamente
+listadas consigam criar conta e entrar no sistema. O site é estático (HTML/CSS/JS)
+e usa a chave `anon` para ler/escrever dados; portanto a segurança PRECISA ser
+garantida no banco (RLS + trigger), e não apenas no front-end.
+
+Regras de negócio:
+1. Existe uma tabela pública `allowed_users` com os e-mails permitidos.
+2. Um e-mail só pode entrar se estiver em `allowed_users` com `ativo = true`.
+3. A comparação de e-mails é case-insensitive (sempre em minúsculas, sem espaços).
+4. As tabelas de dados do usuário são: `historico`, `pendentes` e `perfil`.
+   Elas JÁ possuem policies RLS permissivas que restringem o acesso ao dono
+   da linha (`user_id = auth.uid()`). NÃO remova nem renomeie essas policies.
+5. A proteção nova deve ser uma policy ADICIONAL do tipo RESTRICTIVE, que é
+   combinada com AND com as policies existentes (sem destruí-las).
+6. Contas fora da whitelist não podem criar usuários novos: isso é feito com
+   um trigger BEFORE INSERT em `auth.users` (corta o problema na raiz, inclusive
+   para o login social via Google OAuth, que cria o usuário no primeiro acesso).
+7. O script precisa ser IDEMPOTENTE (pode rodar várias vezes sem erro).
+
+IMPORTANTE - ORDEM DE EXECUÇÃO:
+   RODE O PASSO 4 (seed dos e-mails) ANTES DO PASSO 6 (trigger). Se o trigger
+   for criado antes do seed, NENHÉM conseguirá entrar, nem o dono do projeto.
+
+Execute o SQL abaixo na íntegra, na ordem apresentada:
+
+-- ============================================================================
+-- 1) TABELA DE E-MAILS PERMITIDOS
+-- ============================================================================
+create table if not exists public.allowed_users (
+    id         uuid primary key default gen_random_uuid(),
+    email      text not null unique,
+    nome       text,
+    ativo      boolean not null default true,
+    criado_em  timestamptz not null default now(),
+    criado_por uuid default auth.uid()
+);
+
+comment on table public.allowed_users is
+    'Whitelist de e-mails autorizados a acessar o PortoSeguro';
+
+-- ============================================================================
+-- 2) NORMALIZAÇÃO DE E-MAIL (minúsculas + trim) via trigger
+-- ============================================================================
+create or replace function public.normalizar_email_whitelist()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+    new.email := lower(trim(new.email));
+    return new;
+end;
+$$;
+
+drop trigger if exists trg_normalizar_email_whitelist on public.allowed_users;
+create trigger trg_normalizar_email_whitelist
+    before insert or update of email on public.allowed_users
+    for each row execute function public.normalizar_email_whitelist();
+
+-- ============================================================================
+-- 3) RLS DA TABELA allowed_users
+--    O usuário autenticado lê SOMENTE o próprio registro (para poder perguntar
+--    "meu e-mail está na lista?"). Escrita somente pelo service_role (painel).
+-- ============================================================================
+alter table public.allowed_users enable row level security;
+
+revoke all on public.allowed_users from anon;
+revoke all on public.allowed_users from authenticated;
+grant select on public.allowed_users to authenticated;
+
+drop policy if exists "le_proprio_registro_de_acesso" on public.allowed_users;
+create policy "le_proprio_registro_de_acesso"
+    on public.allowed_users
+    for select
+    to authenticated
+    using (email = (select auth.jwt() ->> 'email'));
+
+-- ============================================================================
+-- 4) FUNÇÃO DE CONSULTA (usada pelas policies e pelo trigger)
+--    SECURITY DEFINER para não gerar recursão de RLS.
+-- ============================================================================
+create or replace function public.is_email_allowed(email_cheque text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+    select exists (
+        select 1
+        from public.allowed_users au
+        where au.email = lower(trim(email_cheque))
+          and au.ativo = true
+    );
+$$;
+
+revoke all on function public.is_email_allowed(text) from public;
+grant execute on function public.is_email_allowed(text) to authenticated, service_role;
+
+comment on function public.is_email_allowed(text) is
+    'Retorna true se o e-mail informado está na whitelist de acesso';
+
+-- ============================================================================
+-- 5) SEED DOS E-MAILS PERMITIDOS
+--    ⚠️ TROQUE PELOS E-MAILS REAIS (um por linha, sem espaço após a vírgula).
+--    Inclua as contas @gmail.com específicas que devem ter acesso.
+-- ============================================================================
+insert into public.allowed_users (email, nome) values
+    ('SEU-EMAIL-1@gmail.com', 'Leandro'),
+    ('SEU-EMAIL-2@gmail.com', 'Rosa')
+on conflict (email) do update
+    set ativo = true,
+        nome  = excluded.nome;
+
+-- ============================================================================
+-- 6) POLICY RESTRICTIVA NAS TABELAS DE DADOS DO USUÁRIO
+--    "AS RESTRICTIVE" é combinada com AND com as policies permissivas já
+--    existentes: mesmo com sessão válida, e-mail fora da lista não lê nem
+--    grava nada. As policies originais permanecem intactas.
+-- ============================================================================
+do $$
+declare
+    tabela text;
+begin
+    foreach tabela in array array['historico', 'pendentes', 'perfil'] loop
+        if exists (
+            select 1 from information_schema.tables
+            where table_schema = 'public' and table_name = tabela
+        ) then
+            execute format(
+                'drop policy if exists "whitelist_acesso_restritiva" on public.%I',
+                tabela
+            );
+
+            execute format($politica$
+                create policy "whitelist_acesso_restritiva"
+                on public.%I
+                as restrictive
+                for all
+                to authenticated
+                using (
+                    public.is_email_allowed((select auth.jwt() ->> 'email'))
+                )
+                with check (
+                    public.is_email_allowed((select auth.jwt() ->> 'email'))
+                )
+            $politica$, tabela);
+        end if;
+    end loop;
+end $$;
+
+-- ============================================================================
+-- 7) TRIGGER EM auth.users (bloqueia cadastro/login fora da whitelist)
+--    Vale para Google OAuth (cria usuário no 1º login) e e-mail/senha.
+--    ATENÇÃO: só age em INSERT. Usuários que já existiam em auth.users
+--    continuam existindo, mas ficam sem acesso aos dados (policy restritiva)
+--    e são deslogados pelo front-end.
+-- ============================================================================
+create or replace function public.bloquear_cadastro_nao_autorizado()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+    if new.email is null or not public.is_email_allowed(new.email) then
+        raise exception
+            'Acesso não autorizado: e-mail não está na lista de permitidos.'
+            using errcode = '42501';
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists trg_bloquear_cadastro_nao_autorizado on auth.users;
+create trigger trg_bloquear_cadastro_nao_autorizado
+    before insert on auth.users
+    for each row execute function public.bloquear_cadastro_nao_autorizado();
+
+-- ============================================================================
+-- 8) VERIFICAÇÃO
+-- ============================================================================
+-- 8.1) E-mails permitidos
+select email, nome, ativo, criado_em
+from public.allowed_users
+order by criado_em;
+
+-- 8.2) Policies (confere a policy restritiva em cada tabela)
+select tablename, policyname, cmd, roles, permissive
+from pg_policies
+where schemaname = 'public'
+  and tablename in ('allowed_users', 'historico', 'pendentes', 'perfil')
+order by tablename, policyname;
+
+-- 8.3) Teste da função (deve retornar true para um e-mail seeded)
+select public.is_email_allowed('SEU-EMAIL-1@gmail.com') as deve_retornar_true;
+
+-- 8.4) Trigger instalado?
+select tgname, tgrelid::regclass as tabela, tgenabled
+from pg_trigger
+where tgname = 'trg_bloquear_cadastro_nao_autorizado';
+
+===============================================================================
+FIM DO PROMPT
+===============================================================================

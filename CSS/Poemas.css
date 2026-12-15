@@ -2,6 +2,14 @@
    POEMAS - ESTILOS ESPECÍFICOS
    ========================================================== */
 
+/* ---------- Aviso de JavaScript desativado ---------- */
+
+.poemas-nota {
+    padding: 18px;
+    text-align: center;
+    color: #f3f4ff;
+}
+
 /* ---------- Paleta galáctica (sobrescreve as variáveis base) ---------- */
 
 .poemas-body {

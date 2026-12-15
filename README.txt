@@ -97,6 +97,25 @@ Substitua `SEU_PROJECT_REF` pelo reference do seu projeto (ex: `abcdefghijklmnop
 
 ---
 
+## 🔐 Entrar / Sair no menu
+O menu principal (`index.html`) alterna automaticamente conforme a sessão do Supabase:
+
+| Estado | Item exibido | Comportamento |
+|--------|--------------|---------------|
+| Deslogado | **🔑 Entrar** | Abre `UTILS/Login.html` (Google ou e-mail/senha) |
+| Logado | **🚪 Sair** | Encerra a sessão (`signOut`) e volta a mostrar "Entrar" |
+
+Quando logado, aparece também uma faixa com o nome/e-mail do usuário logo acima
+do rodapé do menu (`#user-info`).
+
+Implementação:
+- `JS/script.js` → `atualizarUIAuth()` (mostra/oculta os itens) e `handleLogout()`
+- `JS/data.js` → `obterUsuario()` usa `getSession()` (leitura local, sem travar a página)
+  e `fazerLogout()` (encerra a sessão)
+- `CSS/style.css` → `.menu-item[hidden]` (o atributo `hidden` vence o `display: flex`)
+
+---
+
 ## 📁 Estrutura do Projeto
 
 ```
@@ -116,19 +135,25 @@ PortoSeguro/
 │   ├── sobre.js            # Lógica da página sobre
 │   ├── theme.js            # Gerenciador de tema claro/escuro
 │   ├── brand.js            # Marca "R + PP" compartilhada + foto de perfil
+│   ├── auth-guard.js       # Whitelist de e-mails (valida o acesso)
+│   ├── security.js         # Anti-clickjacking (frame-buster)
 │   ├── supabase-config.js  # Configuração do Supabase
 │   └── data.js             # Camada de abstração de dados
 ├── JSON/
 │   ├── encontros.json      # Dados locais (fallback)
 │   └── Poemas.json         # Poemas locais (fallback)
+├── supabase/
+│   ├── whitelist.sql        # SQL da whitelist (tabela, RLS, trigger)
+│   ├── hardening.sql        # Grants + bucket de fotos + policies de posse
+│   ├── VERIFICACAO.sql      # Query read-only de auditoria das policies
+│   ├── PROMPT-WHITELIST.txt # Prompt pronto para o Supabase AI
+│   └── PROMPT-HARDENING.txt # Prompt de hardening para o Supabase AI
 ├── UTILS/
 │   ├── Login.html          # Tela de login (Google + E-mail/Senha)
 │   ├── historico.html      # Página de histórico/pendentes
 │   ├── Poemas.html         # Página de poemas
 │   └── Sobre.html          # Página sobre
-├── supabase/
-│   ├── schema.sql          # Schema completo + seed
-│   └── seed_data.sql       # Apenas seed (encontros + poemas)
+├── .gitignore              # Exclui .venv, node_modules, logs, .env
 ├── README.txt              # Este arquivo
 └── LICENSE
 ```
@@ -188,14 +213,102 @@ A camada `data.js` abstrai a origem dos dados:
 
 **Migração automática**: Quando o usuário faz login, os dados do localStorage são migrados para o Supabase automaticamente.
 
+**Fallback visível**: se o app estiver logado, mas o Supabase recusar a gravação
+(ex.: privilégio ou RLS), o site **avisa na tela**:
+*"⚠️ Salvo só neste navegador (não foi possível gravar no Supabase)"*.
+Assim nunca mais um dado se perde silenciosamente — o aviso aparece em vez de
+apenas um `console.warn`.
+
 ---
 
 ## 🛡️ Segurança
 
-- **RLS (Row Level Security)**: Habilitado em todas as tabelas. Usuários só veem/gerenciam seus próprios dados.
-- **anon key**: Segura para uso no frontend (apenas `service_role` é secreta).
-- **CSP**: Configurada para permitir apenas domínios necessários.
-- **escapeHtml**: Usado ao renderizar dados do usuário para prevenir XSS.
+### No banco (a barreira real — o front-end pode ser contornado)
+
+| Proteção | Onde | Efeito |
+|----------|------|--------|
+| RLS em todas as tabelas | `historico`, `pendentes`, `perfil` | Usuário só vê/gerencia as próprias linhas (`user_id = auth.uid()`) |
+| GRANTs por role | `anon` / `authenticated` | `anon` só lê `encontros`/`poemas`; `authenticated` tem DML nas tabelas pessoais — a **RLS** é quem filtra as linhas |
+| Policy RESTRICTIVE de posse | `historico`, `pendentes`, `perfil` | Defense in depth: mesmo que uma policy permissiva frouxa surja, ninguém toca em dados alheios |
+| Policy RESTRICTIVE da whitelist | `historico`, `pendentes`, `perfil` | E-mail fora da lista não lê nem grava nada |
+| Trigger `BEFORE INSERT` | `auth.users` | Recusa a criação de contas fora da whitelist (inclusive Google OAuth no 1º login) |
+| Tabela `allowed_users` | RLS + `revoke` | Leitura só da própria linha; escrita só via `service_role` |
+| Bucket `profile-photos` | `storage.objects` | Limite de 5 MB e só imagens **no servidor**; escrita só na pasta do próprio `uid` |
+
+SQLs: `supabase/whitelist.sql` (whitelist) e `supabase/hardening.sql` (grants +
+bucket + posse). Prompts prontos: `supabase/PROMPT-WHITELIST.txt` e
+`supabase/PROMPT-HARDENING.txt`. Diagnóstico: `supabase/VERIFICACAO.sql`.
+
+### No front-end (camada de UX, não é a segurança real)
+
+| Recurso | Detalhe |
+|---------|---------|
+| `JS/auth-guard.js` | Valida a whitelist após o OAuth e em todas as páginas protegidas; sessão não autorizada → `signOut()` + redirect + aviso |
+| `JS/security.js` | Anti-clickjacking: a página se recusa a ficar dentro de `<iframe>` (`frame-ancestors` via `<meta>` é ignorado pelo navegador) |
+| CSP restrita | `script-src 'self' https://cdn.jsdelivr.net` (sem `unsafe-inline`), `style-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` |
+| SRI no CDN | `supabase-js@2.120.0` fixado com `integrity="sha256-..."` + `crossorigin="anonymous"` + `referrerpolicy="no-referrer"` |
+| `escapeHtml()` | Todo dado do usuário renderizado com escape (histórico, poemas, cards) |
+| `sanitizarUrlExterno()` | Links externos passam por allowlist de esquema (`http`/`https`); `javascript:`, `data:`, `file:` viram `#` |
+| Validação de upload | Só `image/*`, até 5 MB, com MIME e tamanho conferidos no cliente **e** no Storage |
+| `rel="noopener noreferrer"` | Links com `target="_blank"` não dão acesso a `window.opener` |
+| Sem `style=""` inline | Estilos vêm de CSS ou CSSOM — compatível com a CSP sem `unsafe-inline` |
+
+> ℹ️ A `anon key` é pública por projeto (é o desenho do Supabase); quem protege
+> os dados são as RLS + trigger + policies de Storage. A `service_role` **nunca**
+> aparece no front-end.
+
+---
+
+## 🚧 Whitelist de acesso (lista de e-mails permitidos)
+
+Só os e-mails cadastrados na tabela `allowed_users` do Supabase podem entrar no
+sistema. Vale para o **Google OAuth** e para o login por **e-mail/senha**.
+
+### Arquitetura (3 camadas de proteção)
+
+| Camada | Onde | O que faz |
+|--------|------|-----------|
+| 1. UX | `JS/auth-guard.js` | Valida o e-mail logo após o OAuth retornar; se não estiver autorizado, chama `signOut()`, redireciona para `UTILS/Login.html?erro=acesso_negado` e mostra "Acesso não autorizado / E-mail não permitido" |
+| 2. **Segurança real** | RLS no banco | Policy `AS RESTRICTIVE` em `historico`, `pendentes` e `perfil`: é combinada com **AND** nas policies existentes, então uma sessão fora da whitelist não lê nem grava nada (as policies originais são preservadas) |
+| 3. Prevenção | Trigger em `auth.users` | `BEFORE INSERT` recusa a criação de contas fora da lista — corta o problema na raiz (o Google cria o usuário no 1º login) |
+
+Além disso, `JS/data.js` só usa o Supabase para usuários autorizados
+(`usuarioComAcesso()`); caso contrário cai no fallback local (localStorage).
+
+### Como ativar (obrigatório)
+
+1. Abra o SQL Editor: https://supabase.com/dashboard/project/tahnsujhnsephjulkauy/sql
+2. Cole o prompt de `supabase/PROMPT-WHITELIST.txt` (ou o SQL de
+   `supabase/whitelist.sql`) e execute.
+3. **Troque os e-mails de exemplo** pelos reais no bloco de seed (passo 5 do SQL).
+   Inclua as contas `@gmail.com` específicas que devem ter acesso.
+4. Rode o seed **antes** do trigger, senão ninguém consegue entrar.
+
+> ⚠️ Enquanto a tabela `allowed_users` não existir, o front-end falha **fechado**
+> (ninguém entra) e mostra um aviso no console. Para uma liberação temporária,
+> use `SUPABASE_CONFIG.whitelist.emailsEmergencia` em `JS/supabase-config.js`.
+
+### Configuração no front-end (`JS/supabase-config.js`)
+
+```javascript
+whitelist: {
+    habilitada: true,          // liga/desliga a checagem no cliente
+    tabela: 'allowed_users',    // tabela com os e-mails autorizados
+    emailsEmergencia: [],       // liberação local (só enquanto a tabela não existir)
+    mensagem: 'Acesso não autorizado: este e-mail não está na lista de permitidos.'
+}
+```
+
+### Nota sobre o trigger
+
+O trigger só age em **INSERTS**. Usuários que já existiam em `auth.users`
+continuam existindo, mas ficam sem acesso aos dados (camada 2) e são
+deslogados pelo front-end (camada 1). Para remover um acesso, basta desativar
+a linha na tabela:
+
+```sql
+update public.allowed_users set ativo = false where email = 'email@exemplo.com';
+```
 
 ---
 

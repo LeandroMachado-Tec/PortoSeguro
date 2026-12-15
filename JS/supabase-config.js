@@ -19,7 +19,30 @@ export const SUPABASE_CONFIG = {
     anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRhaG5zdWpobnNlcGhqdWxrYXV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxMzEwMTAsImV4cCI6MjExMjcwNzAxMH0.mWsdOfBDEsqgfKMfUtSgIH52sKSxJweKGdeEM2zGt6Y',
     
     // Nome do bucket para fotos de perfil (deve ser criado no painel do Supabase)
-    storageBucket: 'profile-photos'
+    storageBucket: 'profile-photos',
+
+    /**
+     * WHITELIST DE ACESSO
+     * Só os e-mails listados na tabela `allowed_users` podem usar o sistema.
+     * Rode `supabase/whitelist.sql` no SQL Editor do Supabase para criar a tabela.
+     */
+    whitelist: {
+        // Ativa a validação de e-mail no cliente (a segurança real está no RLS)
+        habilitada: true,
+
+        // Tabela com os e-mails autorizados
+        tabela: 'allowed_users',
+
+        /**
+         * Liberação local de EMERGÊNCIA (use só enquanto a tabela não existir).
+         * Ex.: ['leandro@exemplo.com']  ->  vazio = ninguém é liberado por aqui
+         */
+        emailsEmergencia: [],
+
+        // Mensagem exibida quando o e-mail não tem permissão
+        mensagem:
+            'Acesso não autorizado: este e-mail não está na lista de permitidos.'
+    }
 };
 
 // Verifica se o Supabase está configurado corretamente

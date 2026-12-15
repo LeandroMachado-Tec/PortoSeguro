@@ -5,7 +5,11 @@
    garantindo o mesmo visual e a mesma foto em qualquer tela.
    ========================================================== */
 
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=11';
+import { validarSessaoAtual } from './auth-guard.js?v=11';
 
 carregarMarcaComFoto();
 observarMarcaCompartilhada();
+
+// SEGURANÇA: encerra sessões fora da whitelist de e-mails
+validarSessaoAtual({ redirecionarPara: "Login.html" });

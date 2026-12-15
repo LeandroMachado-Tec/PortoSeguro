@@ -2,8 +2,9 @@
    POEMAS - LÓGICA (Supabase + localStorage fallback)
    ========================================================== */
 
-import { listarPoemas } from './data.js';
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js';
+import { listarPoemas } from './data.js?v=11';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=11';
+import { validarSessaoAtual } from './auth-guard.js?v=11';
 
 const LINHAS_POR_ESTROFE = 4;
 const ESTROFES_VISIVEIS = 2;
@@ -20,11 +21,16 @@ const contadorPoemas = document.getElementById("poemas-contador");
 carregarMarcaComFoto();
 observarMarcaCompartilhada();
 
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", carregarPoemas);
-} else {
-    carregarPoemas();
-}
+// SEGURANÇA: encerra sessões fora da whitelist de e-mails
+validarSessaoAtual({ redirecionarPara: "Login.html" }).then((acesso) => {
+    if (!acesso.ok) return;
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", carregarPoemas);
+    } else {
+        carregarPoemas();
+    }
+});
 
 listaPoemas.addEventListener("click", tratarCliquePoema);
 

@@ -8,8 +8,14 @@
  *  - Definição de nova senha (quando chega pelo link de recuperação)
  */
 
-import { getSupabaseClient, isSupabaseConfigured } from './supabase-config.js';
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js';
+import { getSupabaseClient, isSupabaseConfigured } from './supabase-config.js?v=11';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=11';
+import {
+    emailPermitido,
+    encerrarSessao,
+    mensagemAcessoNegado,
+    validarSessaoAtual
+} from './auth-guard.js?v=11';
 
 // ============================================================
 // ELEMENTOS DA PÁGINA
@@ -188,6 +194,12 @@ async function init() {
     carregarMarcaComFoto();
     observarMarcaCompartilhada();
 
+    // Mensagem vinda da proteção de rota (?erro=acesso_negado)
+    const paramsUrl = new URLSearchParams(window.location.search);
+    if (paramsUrl.get('erro') === 'acesso_negado') {
+        mostrarMensagem(mensagemAcessoNegado(), 'error');
+    }
+
     if (!isSupabaseConfigured()) {
         mostrarMensagem(
             'O login está indisponível no momento. Você pode continuar usando o site normalmente.',
@@ -204,6 +216,32 @@ async function init() {
     const params = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams(window.location.hash.replace('#', ''));
 
+    // Erro devolvido pelo Supabase durante o OAuth. Ex.: o trigger em
+    // auth.users recusou a criação de um usuário fora da whitelist.
+    const erroOAuth = hashParams.get('error_description') || hashParams.get('error');
+    if (erroOAuth) {
+        const texto = decodeURIComponent(erroOAuth.replace(/\+/g, ' '));
+        const textoLower = texto.toLowerCase();
+
+        if (
+            textoLower.includes('database error') ||
+            textoLower.includes('not authorized') ||
+            textoLower.includes('não autorizado')
+        ) {
+            mostrarMensagem(mensagemAcessoNegado(), 'error');
+        } else {
+            mostrarMensagem(traduzirErro(texto), 'error');
+        }
+
+        // limpa o hash para a mensagem não repetir ao recarregar
+        window.history.replaceState(
+            null,
+            '',
+            window.location.pathname + window.location.search
+        );
+        return;
+    }
+
     const tipoRecuperacao =
         params.get('type') || hashParams.get('type') || null;
 
@@ -218,11 +256,19 @@ async function init() {
         return;
     }
 
-    // Já está logado? Vai direto para o site
+    // Já está logado? Valida a whitelist ANTES de redirecionar
     try {
         const { data: { session } } = await supabase.auth.getSession();
 
         if (session?.user) {
+            const acesso = await validarSessaoAtual();
+
+            if (!acesso.ok) {
+                // Sessão encerrada: mostra o aviso de acesso não autorizado
+                mostrarMensagem(mensagemAcessoNegado(), 'error');
+                return;
+            }
+
             redirecionar();
             return;
         }
@@ -266,7 +312,10 @@ els.googleBtn?.addEventListener('click', async () => {
         });
 
         if (error) throw error;
-        // O navegador redireciona automaticamente
+        // O navegador redireciona automaticamente.
+        // A whitelist é validada no index.html (destino do redirect):
+        // se o e-mail não estiver autorizado, a sessão é encerrada
+        // e o usuário volta para esta tela com o aviso.
     } catch (e) {
         console.error('Erro no login com Google:', e);
         mostrarMensagem(traduzirErro(e.message), 'error');
@@ -307,6 +356,15 @@ els.loginForm?.addEventListener('submit', async (e) => {
 
         if (!data.user) {
             throw new Error('Não foi possível identificar o usuário.');
+        }
+
+        // Whitelist: e-mail não autorizado encerra a sessão imediatamente
+        const permitido = await emailPermitido(data.user.email);
+        if (!permitido) {
+            await encerrarSessao();
+            mostrarMensagem(mensagemAcessoNegado(), 'error');
+            definirCarregando(false, 'Entrar');
+            return;
         }
 
         mostrarMensagem('Login realizado! Levando você para o site...', 'success');

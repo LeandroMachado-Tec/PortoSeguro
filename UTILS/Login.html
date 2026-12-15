@@ -7,15 +7,16 @@
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171514">
     <meta name="color-scheme" content="light dark">
     <meta name="description" content="Entre no PortoSeguro para guardar seu histórico e pendentes.">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://leandromachado-tec.github.io https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 
     <title>Porto Seguro | Entrar</title>
 
-    <link rel="stylesheet" href="../CSS/style.css?v=8">
-    <link rel="stylesheet" href="../CSS/login.css?v=8">
+    <link rel="stylesheet" href="../CSS/style.css?v=11">
+    <link rel="stylesheet" href="../CSS/login.css?v=11">
 
     <!-- Aplica o tema salvo antes da renderização (evita flash) -->
-    <script src="../JS/theme.js?v=8"></script>
+    <script src="../JS/security.js?v=11"></script>
+    <script src="../JS/theme.js?v=11"></script>
 </head>
 <body>
     <main id="login-app" class="date-app login-app">
@@ -153,7 +154,7 @@
                         <span class="btn-label">Enviar link de recuperação</span>
                     </button>
 
-                    <button id="recovery-cancel" type="button" class="link-button" style="align-self:center;">
+                    <button id="recovery-cancel" type="button" class="link-button link-button--center">
                         Voltar para o login
                     </button>
                 </form>
@@ -206,7 +207,7 @@
     </main>
 
     <!-- Supabase JS Client (CDN) -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-    <script type="module" src="../JS/login.js?v=8"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script type="module" src="../JS/login.js?v=11"></script>
 </body>
 </html>

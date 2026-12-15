@@ -6,15 +6,17 @@
     <meta name="theme-color" content="#8d3544">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171514">
     <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Porto Seguro: escolha um momento especial (romântico, comida, passeio ou música) e guarde nossas memórias.">
     <!-- CSP: Adicione a URL do seu projeto Supabase (ex: https://abcdefgh.supabase.co) -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://leandromachado-tec.github.io https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 
     <title>Porto Seguro | Nosso Lugar </title>
 
-    <link rel="stylesheet" href="CSS/style.css?v=8">
+    <link rel="stylesheet" href="CSS/style.css?v=11">
 
     <!-- Aplica o tema salvo antes da renderização (evita flash) -->
-    <script src="JS/theme.js?v=8"></script>
+    <script src="JS/security.js?v=11"></script>
+    <script src="JS/theme.js?v=11"></script>
 </head>
 <body>
     <main id="date-picker-app" class="date-app">
@@ -49,7 +51,7 @@
                 </div>
             </header>
 
-            <div id="menu-panel" class="menu-panel" role="menu" aria-label="Opções do menu" hidden>
+            <div id="menu-panel" class="menu-panel" role="dialog" aria-label="Opções do menu" hidden>
                 <div class="menu-backdrop" aria-hidden="true"></div>
                 <div class="menu-content">
                     <div class="menu-header">
@@ -57,31 +59,36 @@
                         <button id="close-menu" type="button" class="menu-close" aria-label="Fechar menu"></button>
                     </div>
                     <div class="menu-items">
-                        <button id="profile-photo-btn" type="button" class="menu-item" role="menuitem">
+                        <button id="profile-photo-btn" type="button" class="menu-item">
                             <span class="menu-item-icon" aria-hidden="true">📷</span>
                             <span>Adicionar foto de perfil</span>
                         </button>
-                        <button id="default-photo-btn" type="button" class="menu-item" role="menuitem">
+                        <button id="default-photo-btn" type="button" class="menu-item">
                             <span class="menu-item-icon" aria-hidden="true">✨</span>
                             <span>Usar foto padrão</span>
                         </button>
-                        <a href="UTILS/historico.html" id="history-btn" class="menu-item" role="menuitem">
+                        <a href="UTILS/historico.html" id="history-btn" class="menu-item">
                             <span class="menu-item-icon" aria-hidden="true">📜</span>
                             <span>Histórico/Pendentes</span>
                         </a>
-                        <a href="UTILS/Login.html" id="login-page-btn" class="menu-item" role="menuitem">
+                        <a href="UTILS/Login.html" id="login-page-btn" class="menu-item">
                             <span class="menu-item-icon" aria-hidden="true">🔑</span>
                             <span>Entrar</span>
                         </a>
-                        <a href="UTILS/Poemas.html" id="poems-btn" class="menu-item" role="menuitem">
+                        <button id="logout-btn" type="button" class="menu-item" hidden>
+                            <span class="menu-item-icon" aria-hidden="true">🚪</span>
+                            <span>Sair</span>
+                        </button>
+                        <a href="UTILS/Poemas.html" id="poems-btn" class="menu-item">
                             <span class="menu-item-icon" aria-hidden="true">🌌</span>
                             <span>Poemas</span>
                         </a>
-                        <a href="UTILS/Sobre.html" id="about-btn" class="menu-item" role="menuitem">
+                        <a href="UTILS/Sobre.html" id="about-btn" class="menu-item">
                             <span class="menu-item-icon" aria-hidden="true">🌹</span>
                             <span>Sobre</span>
                         </a>
                     </div>
+                    <p id="user-info" class="menu-user-info" hidden></p>
                     <p class="menu-footer">Eu te amo, minha Rosa Azul ❤️</p>
                 </div>
             </div>
@@ -191,11 +198,11 @@
                     <div id="result-meta-right" class="meta-item">
                         <span id="result-cost-label" class="meta-label">Preço</span>
                         <span id="result-cost" class="meta-value"></span>
-                        <a id="result-link" class="result-link" href="#" target="_blank" rel="noopener noreferrer" style="display: none;"></a>
+                        <a id="result-link" class="result-link" href="#" target="_blank" rel="noopener noreferrer"></a>
                     </div>
                 </div>
 
-                <div id="result-actions" class="result-actions" style="display: none;">
+                <div id="result-actions" class="result-actions">
                     <button id="pending-btn" type="button" class="pending-btn">Marcar como Pendente</button>
                     <button id="mark-btn" type="button" class="mark-btn"></button>
                 </div>
@@ -208,7 +215,7 @@
     </main>
 
     <!-- Supabase JS Client (CDN) -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-    <script type="module" src="JS/script.js?v=8"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script type="module" src="JS/script.js?v=11"></script>
 </body>
 </html>

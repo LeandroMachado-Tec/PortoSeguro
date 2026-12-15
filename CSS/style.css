@@ -426,6 +426,30 @@ body {
     transform: scale(1.08);
 }
 
+/* O atributo [hidden] precisa vencer o display do item do menu */
+.menu-item[hidden],
+.menu-user-info[hidden] {
+    display: none;
+}
+
+/* ---------- Usuário conectado (substitui o botão Entrar) ---------- */
+
+.menu-user-info {
+    display: block;
+    margin: 4px 12px 2px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .menu-footer {
     margin-top: auto;
     padding: 14px 18px;
@@ -750,8 +774,9 @@ button:focus-visible {
 }
 
 /* Link do YouTube no resultado - aparece apenas para Músicas, ao lado da Duração */
+/* Oculto por padrão (o JS revela via CSSOM) - evita style="" inline (CSP restrita) */
 .result-link {
-    display: inline-flex;
+    display: none;
     align-items: center;
     justify-content: center;
     gap: 8px;
@@ -811,10 +836,11 @@ button:focus-visible {
    ========================================================== */
 
 .result-actions {
+    /* Oculto por padrão (o JS revela via CSSOM) - evita style="" inline (CSP restrita) */
+    display: none;
     margin-top: 18px;
     padding-top: 18px;
     border-top: 1px solid var(--line);
-    display: flex;
     flex-direction: column;
     gap: 14px;
     align-items: center;

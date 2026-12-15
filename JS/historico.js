@@ -5,14 +5,16 @@
 import { 
     obterHistorico, 
     obterPendentes, 
-    removerDoHistorico, 
-    removerDosPendentes as removerDosPendentesData, 
+    removerDoHistorico,
+    removerDosPendentes as removerDosPendentesData,
     moverPendenteParaHistorico,
     escapeHtml,
+    sanitizarUrlExterno,
     formatDate
-} from './data.js';
+} from './data.js?v=11';
 
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=11';
+import { validarSessaoAtual } from './auth-guard.js?v=11';
 
 const botoesCategoriaHistorico = document.querySelectorAll("#history-category-grid [data-cat]");
 const textoCategoriaHistorico = document.getElementById("history-selected-label");
@@ -22,16 +24,37 @@ const secaoVazia = document.getElementById("history-empty");
 
 let categoriaHistoricoSelecionada = "Todas";
 
+// Usuário da sessão atual (para avisar quando o dado ficou só no navegador)
+let usuarioSessaoAtual = null;
+
+/**
+ * Se o usuário está logado mas a operação foi salva só no navegador, avisa.
+ * @param {{origem?: string}} resultado
+ * @returns {string}
+ */
+function avisoSeSalvoLocal(resultado) {
+    if (!resultado || resultado.origem !== 'local') return '';
+    if (!usuarioSessaoAtual) return '';
+    return ' ⚠️ Salvo só neste navegador (não foi possível gravar no Supabase).';
+}
+
 /* ==========================================================
    INICIALIZAÇÃO
    ========================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
-    carregarHistorico();
-    configurarEventos();
-    // Marca "R + PP" com a foto de perfil (igual em todas as páginas)
-    carregarMarcaComFoto();
-    observarMarcaCompartilhada();
+    // SEGURANÇA: encerra sessões fora da whitelist de e-mails
+    validarSessaoAtual({ redirecionarPara: "Login.html" }).then((acesso) => {
+        if (!acesso.ok) return;
+
+        usuarioSessaoAtual = acesso.user || null;
+
+        carregarHistorico();
+        configurarEventos();
+        // Marca "R + PP" com a foto de perfil (igual em todas as páginas)
+        carregarMarcaComFoto();
+        observarMarcaCompartilhada();
+    });
 });
 
 function configurarEventos() {
@@ -186,7 +209,7 @@ function criarItemHistorico(item) {
             </div>
 
             ${temLink ? `
-            <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="history-item-link">
+            <a href="${escapeHtml(sanitizarUrlExterno(item.link))}" target="_blank" rel="noopener noreferrer" class="history-item-link">
                 ${escapeHtml(item.linkTexto || "Abrir link")}
             </a>
             ` : ""}
@@ -197,15 +220,17 @@ function criarItemHistorico(item) {
 }
 
 async function desmarcarItem(itemId) {
-    await removerDoHistorico(itemId);
+    const result = await removerDoHistorico(itemId);
     carregarHistorico();
-    mensagemStatusHistorico.textContent = "Desmarcado! Voltará a aparecer nas surpresas.";
+    mensagemStatusHistorico.textContent = "Desmarcado! Voltará a aparecer nas surpresas."
+        + avisoSeSalvoLocal(result);
 }
 
 async function removerDosPendentes(itemId) {
-    await removerDosPendentesData(itemId);
+    const result = await removerDosPendentesData(itemId);
     carregarHistorico();
-    mensagemStatusHistorico.textContent = "Removido dos pendentes! Voltará a aparecer nas surpresas.";
+    mensagemStatusHistorico.textContent = "Removido dos pendentes! Voltará a aparecer nas surpresas."
+        + avisoSeSalvoLocal(result);
 }
 
 async function marcarPendenteComoFeito(itemId) {
@@ -213,9 +238,10 @@ async function marcarPendenteComoFeito(itemId) {
     const item = pendentes.find(p => (p.id || `${p.titulo}|${p.categoria}`) === itemId);
     
     if (item) {
-        await moverPendenteParaHistorico(item);
+        const result = await moverPendenteParaHistorico(item);
         carregarHistorico();
         const isMusica = item.categoria === "Músicas";
-        mensagemStatusHistorico.textContent = isMusica ? "Marcada como ouvida!" : "Marcada como feita!";
+        mensagemStatusHistorico.textContent = (isMusica ? "Marcada como ouvida!" : "Marcada como feita!")
+            + avisoSeSalvoLocal(result);
     }
 }

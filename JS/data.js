@@ -8,7 +8,12 @@
  * Todas as funções retornam Promises para consistência.
  */
 
-import { getSupabaseClient, isSupabaseConfigured as checkSupabaseConfigured } from './supabase-config.js';
+import { getSupabaseClient, isSupabaseConfigured as checkSupabaseConfigured, SUPABASE_CONFIG } from './supabase-config.js?v=11';
+import {
+    emailPermitido,
+    encerrarSessao,
+    mensagemAcessoNegado
+} from './auth-guard.js?v=11';
 
 // Re-export isSupabaseConfigured for other modules
 export function isSupabaseConfigured() {
@@ -55,6 +60,61 @@ export function normalizarCoracoes(text) {
     return text.replace(/<3/g, '❤️');
 }
 
+/**
+ * Sanitiza URLs externas antes de usá-las em `href`.
+ * Bloqueia esquemas perigosos (javascript:, data:, vbscript:, file:).
+ *
+ * @param {string} url
+ * @returns {string} URL segura ou '#'
+ */
+export function sanitizarUrlExterno(url) {
+    const bruto = String(url || '').trim();
+    if (!bruto) return '#';
+
+    // Âncoras e caminhos internos são permitidos
+    if (bruto.startsWith('#') || bruto.startsWith('/')) return bruto;
+
+    try {
+        const parsed = new URL(bruto, window.location.origin);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return parsed.href;
+        }
+        return '#';
+    } catch (error) {
+        return '#';
+    }
+}
+
+// Limite de tamanho da foto de perfil (evita estourar o storage/localStorage)
+export const TAMANHO_MAX_FOTO = 5 * 1024 * 1024; // 5 MB
+
+/**
+ * Valida se o data URL é uma imagem dentro do limite de tamanho.
+ * @param {string} dataUrl
+ * @returns {{ok: boolean, erro: string|null}}
+ */
+export function validarFotoPerfil(dataUrl) {
+    const bruto = String(dataUrl || '');
+
+    const match = bruto.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+    if (!match) {
+        return { ok: false, erro: 'Arquivo inválido: use uma imagem (JPG, PNG ou WEBP).' };
+    }
+
+    // Tamanho aproximado a partir do base64
+    const base64 = bruto.slice(match[0].length);
+    const bytes = Math.floor((base64.length * 3) / 4);
+
+    if (bytes > TAMANHO_MAX_FOTO) {
+        return {
+            ok: false,
+            erro: `Foto muito grande (${Math.round(bytes / 1024 / 1024)}MB). Use uma imagem de até 5MB.`
+        };
+    }
+
+    return { ok: true, erro: null };
+}
+
 // Formata data para exibição
 export function formatDate(dateString) {
     const date = new Date(dateString);
@@ -78,6 +138,8 @@ function generateLocalId() {
 
 /**
  * Faz login com Google via Supabase Auth
+ * IMPORTANTE: valida a whitelist de e-mails. Se o e-mail não estiver
+ * autorizado, a sessão é encerrada imediatamente (signOut).
  * @returns {Promise<{user: Object|null, error: Error|null}>}
  */
 export async function fazerLoginGoogle() {
@@ -95,7 +157,20 @@ export async function fazerLoginGoogle() {
         });
         
         if (error) throw error;
-        return { user: data.user, error: null };
+
+        // Se o provider retornou o usuário direto, já valida a whitelist
+        if (data?.user) {
+            const permitido = await emailPermitido(data.user.email);
+            if (!permitido) {
+                await encerrarSessao();
+                return {
+                    user: null,
+                    error: new Error(mensagemAcessoNegado())
+                };
+            }
+        }
+
+        return { user: data?.user ?? null, error: null };
     } catch (error) {
         console.error('Erro no login Google:', error);
         return { user: null, error };
@@ -124,6 +199,8 @@ export async function fazerLogout() {
 
 /**
  * Obtém o usuário autenticado atual
+ * Usa getSession() (leitura local) para não travar a interface com uma
+ * chamada de rede a cada carregamento de página.
  * @returns {Promise<Object|null>}
  */
 export async function obterUsuario() {
@@ -131,12 +208,56 @@ export async function obterUsuario() {
     if (!supabase) return null;
     
     try {
-        const { data: { user } } = await supabase.auth.getUser();
-        return user;
+        const { data: { session } } = await supabase.auth.getSession();
+        return session?.user ?? null;
     } catch (error) {
         console.error('Erro ao obter usuário:', error);
         return null;
     }
+}
+
+// ============================================================
+// WHITELIST DE ACESSO (CAMADA DE DADOS)
+// ============================================================
+//
+// Usuários autenticados que NÃO estão na whitelist (`allowed_users`)
+// nunca leem nem gravam dados no Supabase: caem no fallback localStorage.
+// A proteção definitiva continua sendo o RLS restritivo no banco.
+
+let cacheAcesso = { email: null, permitido: false, timestamp: 0 };
+const CACHE_ACESSO_MS = 60 * 1000; // 1 minuto
+
+/**
+ * Retorna o usuário SOMENTE se o e-mail estiver autorizado na whitelist.
+ * @returns {Promise<Object|null>}
+ */
+export async function usuarioComAcesso() {
+    const userSessao = await obterUsuario();
+    if (!userSessao) return null;
+
+    const email = String(userSessao.email || '').trim().toLowerCase();
+    if (!email) return null;
+
+    const agora = Date.now();
+
+    if (
+        cacheAcesso.email === email &&
+        (agora - cacheAcesso.timestamp) < CACHE_ACESSO_MS
+    ) {
+        return cacheAcesso.permitido ? userSessao : null;
+    }
+
+    const permitido = await emailPermitido(email);
+    cacheAcesso = { email, permitido, timestamp: agora };
+
+    return permitido ? userSessao : null;
+}
+
+/**
+ * Limpa o cache da whitelist (usar após login/logout).
+ */
+export function limparCacheAcesso() {
+    cacheAcesso = { email: null, permitido: false, timestamp: 0 };
 }
 
 /**
@@ -321,7 +442,7 @@ export async function obterEncontroAleatorio(categoria = 'Todas', itensExcluidos
  */
 export async function obterHistorico() {
     const supabase = getSupabaseClient();
-    const user = await obterUsuario();
+    const user = await usuarioComAcesso();
     
     // Se tem Supabase configurado e usuário logado, busca do banco
     if (supabase && user) {
@@ -364,11 +485,13 @@ export async function obterHistorico() {
 /**
  * Salva um item no histórico do usuário
  * @param {Object} item - Item do encontro
- * @returns {Promise<{success: boolean, error: Error|null}>}
+ * @returns {Promise<{success: boolean, error: Error|null, origem: 'supabase'|'local'}>}
+ *   `origem` indica ONDE foi salvo. Se o usuário está logado e a origem é
+ *   'local', houve FALHA ao gravar no Supabase (a UI avisa o usuário).
  */
 export async function salvarNoHistorico(item) {
     const supabase = getSupabaseClient();
-    const user = await obterUsuario();
+    const user = await usuarioComAcesso();
     
     const itemComData = {
         ...item,
@@ -394,7 +517,7 @@ export async function salvarNoHistorico(item) {
                 });
             
             if (error) throw error;
-            return { success: true, error: null };
+            return { success: true, error: null, origem: 'supabase' };
         } catch (error) {
             console.warn('Erro ao salvar histórico no Supabase, usando localStorage:', error);
         }
@@ -409,10 +532,10 @@ export async function salvarNoHistorico(item) {
             historico.unshift(itemComData);
             localStorage.setItem(STORAGE_KEYS.HISTORICO, JSON.stringify(historico));
         }
-        return { success: true, error: null };
+        return { success: true, error: null, origem: 'local' };
     } catch (error) {
         console.error('Erro ao salvar histórico no localStorage:', error);
-        return { success: false, error };
+        return { success: false, error, origem: 'local' };
     }
 }
 
@@ -423,7 +546,7 @@ export async function salvarNoHistorico(item) {
  */
 export async function removerDoHistorico(itemId) {
     const supabase = getSupabaseClient();
-    const user = await obterUsuario();
+    const user = await usuarioComAcesso();
     
     // Se é UUID do Supabase e tem usuário logado
     if (supabase && user && itemId && !itemId.startsWith('local_')) {
@@ -435,7 +558,7 @@ export async function removerDoHistorico(itemId) {
                 .eq('user_id', user.id);
             
             if (error) throw error;
-            return { success: true, error: null };
+            return { success: true, error: null, origem: 'supabase' };
         } catch (error) {
             console.warn('Erro ao remover histórico no Supabase, usando localStorage:', error);
         }
@@ -449,10 +572,10 @@ export async function removerDoHistorico(itemId) {
             return hId !== itemId;
         });
         localStorage.setItem(STORAGE_KEYS.HISTORICO, JSON.stringify(filtrado));
-        return { success: true, error: null };
+        return { success: true, error: null, origem: 'local' };
     } catch (error) {
         console.error('Erro ao remover histórico do localStorage:', error);
-        return { success: false, error };
+        return { success: false, error, origem: 'local' };
     }
 }
 
@@ -462,7 +585,7 @@ export async function removerDoHistorico(itemId) {
  */
 export async function limparHistorico() {
     const supabase = getSupabaseClient();
-    const user = await obterUsuario();
+    const user = await usuarioComAcesso();
     
     if (supabase && user) {
         try {
@@ -472,7 +595,7 @@ export async function limparHistorico() {
                 .eq('user_id', user.id);
             
             if (error) throw error;
-            return { success: true, error: null };
+            return { success: true, error: null, origem: 'supabase' };
         } catch (error) {
             console.warn('Erro ao limpar histórico no Supabase, usando localStorage:', error);
         }
@@ -480,10 +603,10 @@ export async function limparHistorico() {
     
     try {
         localStorage.removeItem(STORAGE_KEYS.HISTORICO);
-        return { success: true, error: null };
+        return { success: true, error: null, origem: 'local' };
     } catch (error) {
         console.error('Erro ao limpar histórico do localStorage:', error);
-        return { success: false, error };
+        return { success: false, error, origem: 'local' };
     }
 }
 
@@ -497,7 +620,7 @@ export async function limparHistorico() {
  */
 export async function obterPendentes() {
     const supabase = getSupabaseClient();
-    const user = await obterUsuario();
+    const user = await usuarioComAcesso();
     
     if (supabase && user) {
         try {
@@ -542,7 +665,7 @@ export async function obterPendentes() {
  */
 export async function adicionarAosPendentes(item) {
     const supabase = getSupabaseClient();
-    const user = await obterUsuario();
+    const user = await usuarioComAcesso();
     
     const itemComData = {
         ...item,
@@ -569,11 +692,11 @@ export async function adicionarAosPendentes(item) {
             if (error) {
                 // Verifica se é erro de duplicata (constraint única)
                 if (error.code === '23505') {
-                    return { success: true, error: null, jaExiste: true };
+                    return { success: true, error: null, jaExiste: true, origem: 'supabase' };
                 }
                 throw error;
             }
-            return { success: true, error: null, jaExiste: false };
+            return { success: true, error: null, jaExiste: false, origem: 'supabase' };
         } catch (error) {
             console.warn('Erro ao adicionar pendente no Supabase, usando localStorage:', error);
         }
@@ -587,10 +710,10 @@ export async function adicionarAosPendentes(item) {
             pendentes.unshift(novoItem);
             localStorage.setItem(STORAGE_KEYS.PENDENTES, JSON.stringify(pendentes));
         }
-        return { success: true, error: null, jaExiste: existe };
+        return { success: true, error: null, jaExiste: existe, origem: 'local' };
     } catch (error) {
         console.error('Erro ao adicionar pendente no localStorage:', error);
-        return { success: false, error, jaExiste: false };
+        return { success: false, error, jaExiste: false, origem: 'local' };
     }
 }
 
@@ -601,7 +724,7 @@ export async function adicionarAosPendentes(item) {
  */
 export async function removerDosPendentes(itemId) {
     const supabase = getSupabaseClient();
-    const user = await obterUsuario();
+    const user = await usuarioComAcesso();
     
     if (supabase && user && itemId && !itemId.startsWith('local_')) {
         try {
@@ -612,7 +735,7 @@ export async function removerDosPendentes(itemId) {
                 .eq('user_id', user.id);
             
             if (error) throw error;
-            return { success: true, error: null };
+            return { success: true, error: null, origem: 'supabase' };
         } catch (error) {
             console.warn('Erro ao remover pendente no Supabase, usando localStorage:', error);
         }
@@ -625,17 +748,17 @@ export async function removerDosPendentes(itemId) {
             return pId !== itemId;
         });
         localStorage.setItem(STORAGE_KEYS.PENDENTES, JSON.stringify(filtrado));
-        return { success: true, error: null };
+        return { success: true, error: null, origem: 'local' };
     } catch (error) {
         console.error('Erro ao remover pendente do localStorage:', error);
-        return { success: false, error };
+        return { success: false, error, origem: 'local' };
     }
 }
 
 /**
  * Move um item de pendentes para histórico
  * @param {Object} item - Item a mover
- * @returns {Promise<{success: boolean, error: Error|null}>}
+ * @returns {Promise<{success: boolean, error: Error|null, origem: 'supabase'|'local'}>}
  */
 export async function moverPendenteParaHistorico(item) {
     const [removeResult, saveResult] = await Promise.all([
@@ -645,7 +768,10 @@ export async function moverPendenteParaHistorico(item) {
     
     return {
         success: removeResult.success && saveResult.success,
-        error: removeResult.error || saveResult.error
+        error: removeResult.error || saveResult.error,
+        origem: removeResult.origem === 'supabase' && saveResult.origem === 'supabase'
+            ? 'supabase'
+            : 'local'
     };
 }
 
@@ -660,49 +786,76 @@ export async function moverPendenteParaHistorico(item) {
  */
 export async function salvarFotoPerfil(foto) {
     const supabase = getSupabaseClient();
-    const user = await obterUsuario();
+    const user = await usuarioComAcesso();
     
     // Converte File para data URL se necessário
     let dataUrl;
     if (foto instanceof File) {
+        // Validação do arquivo antes de converter (tipo e tamanho)
+        if (!/^image\//i.test(foto.type || '')) {
+            return { url: null, error: new Error('Arquivo inválido: use uma imagem (JPG, PNG ou WEBP).') };
+        }
+        if (foto.size > TAMANHO_MAX_FOTO) {
+            return {
+                url: null,
+                error: new Error(`Foto muito grande (${Math.round(foto.size / 1024 / 1024)}MB). Use uma imagem de até 5MB.`)
+            };
+        }
         dataUrl = await fileToDataUrl(foto);
     } else if (typeof foto === 'string') {
         dataUrl = foto;
     } else {
         return { url: null, error: new Error('Formato de foto inválido') };
     }
+
+    // Valida o data URL resultante (tipo + tamanho)
+    const validacao = validarFotoPerfil(dataUrl);
+    if (!validacao.ok) {
+        return { url: null, error: new Error(validacao.erro) };
+    }
     
     // Se tem Supabase, usuário logado e bucket configurado, faz upload para Storage
     if (supabase && user && isSupabaseConfigured()) {
         try {
-            // Converte data URL para blob
+            const bucket = SUPABASE_CONFIG.storageBucket || 'profile-photos';
+
+            // Converte data URL para blob preservando o MIME real da imagem
             const blob = dataUrlToBlob(dataUrl);
-            const fileName = `${user.id}/${Date.now()}.webp`;
-            
-            const { data, error } = await supabase.storage
-                .from('profile-photos')
+            const mime = (dataUrl.match(/^data:([^;]+);/) || [])[1] || 'image/jpeg';
+            const extensao = mime === 'image/png' ? 'png'
+                : mime === 'image/webp' ? 'webp'
+                : mime === 'image/gif' ? 'gif'
+                : 'jpg';
+
+            // Pasta por usuário: as policies do Storage só permitem o próprio uid
+            const fileName = `${user.id}/${Date.now()}.${extensao}`;
+
+            const { error } = await supabase.storage
+                .from(bucket)
                 .upload(fileName, blob, {
-                    contentType: 'image/webp',
+                    contentType: mime,
                     upsert: true
                 });
-            
+
             if (error) throw error;
-            
+
             // Obtém URL pública
             const { data: { publicUrl } } = supabase.storage
-                .from('profile-photos')
+                .from(bucket)
                 .getPublicUrl(fileName);
-            
+
             // Salva referência no perfil
-            await supabase
+            const { error: erroPerfil } = await supabase
                 .from('perfil')
                 .upsert({
                     user_id: user.id,
                     foto_url: publicUrl,
                     foto_storage_path: fileName
                 });
-            
-            return { url: publicUrl, error: null };
+
+            if (erroPerfil) throw erroPerfil;
+
+            return { url: publicUrl, error: null, origem: 'supabase' };
         } catch (error) {
             console.warn('Erro ao fazer upload da foto no Supabase Storage, usando localStorage:', error);
         }
@@ -711,10 +864,17 @@ export async function salvarFotoPerfil(foto) {
     // Fallback: localStorage (data URL)
     try {
         localStorage.setItem(STORAGE_KEYS.PROFILE_PHOTO, dataUrl);
-        return { url: dataUrl, error: null };
+        return { url: dataUrl, error: null, origem: 'local' };
     } catch (error) {
         console.error('Erro ao salvar foto no localStorage:', error);
-        return { url: null, error };
+        return {
+            url: null,
+            error: new Error(
+                'Não foi possível salvar a foto (armazenamento do navegador cheio ou indisponível). ' +
+                'Tente uma imagem menor (até 1 MB) ou use o Supabase Storage.'
+            ),
+            origem: 'local'
+        };
     }
 }
 
@@ -724,7 +884,7 @@ export async function salvarFotoPerfil(foto) {
  */
 export async function obterFotoPerfil() {
     const supabase = getSupabaseClient();
-    const user = await obterUsuario();
+    const user = await usuarioComAcesso();
     
     if (supabase && user) {
         try {
@@ -757,7 +917,7 @@ export async function obterFotoPerfil() {
  */
 export async function removerFotoPerfil() {
     const supabase = getSupabaseClient();
-    const user = await obterUsuario();
+    const user = await usuarioComAcesso();
     
     if (supabase && user) {
         try {
@@ -831,7 +991,7 @@ function dataUrlToBlob(dataUrl) {
  */
 export async function migrarDadosLocalParaSupabase() {
     const supabase = getSupabaseClient();
-    const user = await obterUsuario();
+    const user = await usuarioComAcesso();
     
     if (!supabase || !user) {
         return { historico: 0, pendentes: 0, foto: false };

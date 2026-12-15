@@ -15,19 +15,26 @@ import {
     removerDosPendentes,
     salvarFotoPerfil,
     removerFotoPerfil,
+    fazerLogout,
     escapeHtml,
     formatDate,
+    sanitizarUrlExterno,
     isSupabaseConfigured,
     obterUsuario,
     observarAuth
-} from './data.js';
+} from './data.js?v=11';
 
 import {
     aplicarFotoPerfilNaMarca,
     restaurarMarcaPadrao,
     carregarMarcaComFoto,
     observarMarcaCompartilhada
-} from './brand.js';
+} from './brand.js?v=11';
+
+import {
+    validarSessaoAtual,
+    mensagemAcessoNegado
+} from './auth-guard.js?v=11';
 
 console.log('[script.js] Imports carregados');
 
@@ -61,6 +68,7 @@ const painelMenu = document.getElementById("menu-panel");
 const botaoFecharMenu = document.getElementById("close-menu");
 const botaoFotoPerfil = document.getElementById("profile-photo-btn");
 const botaoFotoPadrao = document.getElementById("default-photo-btn");
+const botaoLogout = document.getElementById("logout-btn");
 const backdropMenu = painelMenu?.querySelector(".menu-backdrop");
 
 /* ==========================================================
@@ -78,6 +86,18 @@ let usuarioAtual = null;
    ========================================================== */
 
 async function inicializar() {
+    // SEGURANÇA: valida a whitelist de e-mails ANTES de usar qualquer dado.
+    // Se houver sessão com e-mail não autorizado, a sessão é encerrada
+    // (signOut) e o usuário é redirecionado para a tela de login.
+    const acesso = await validarSessaoAtual({
+        redirecionarPara: "UTILS/Login.html"
+    });
+
+    if (!acesso.ok) {
+        console.warn('[script.js] Acesso não autorizado:', mensagemAcessoNegado());
+        return;
+    }
+
     // Carrega encontros
     await carregarEncontros();
     
@@ -88,11 +108,26 @@ async function inicializar() {
     observarAuth(async (user) => {
         usuarioAtual = user;
         if (user) {
+            // Revalida a whitelist (login acabou de acontecer)
+            const check = await validarSessaoAtual({
+                redirecionarPara: "UTILS/Login.html"
+            });
+
+            if (!check.ok) {
+                usuarioAtual = null;
+                atualizarUIAuth();
+                return;
+            }
+
             // Migra dados locais para Supabase se necessário
-            const { migrarDadosLocalParaSupabase } = await import('./data.js');
+            const { migrarDadosLocalParaSupabase } = await import('./data.js?v=11');
             await migrarDadosLocalParaSupabase();
             // Recarrega foto do Supabase
             await carregarFotoPerfilSalva();
+        } else {
+            // Ao sair: volta à marca padrão e usa apenas a foto local
+            restaurarMarcaPadrao();
+            await carregarMarcaComFoto();
         }
         atualizarUIAuth();
     });
@@ -209,7 +244,8 @@ function exibirResultado(encontro) {
         // Show link (for Músicas category)
         resultadoCustoLabel.style.display = "none";
         resultadoCusto.style.display = "none";
-        resultadoLink.href = encontro.link;
+        // URL sanitizada: bloqueia javascript:, data: e outros esquemas perigosos
+        resultadoLink.href = sanitizarUrlExterno(encontro.link);
         resultadoLink.textContent = encontro.linkTexto || "Abrir link";
         resultadoLink.style.display = "inline-flex";
         resultadoMetaRight.style.display = "block";
@@ -254,7 +290,8 @@ async function atualizarBotaoMarcar(encontro) {
         botaoMarcar.classList.remove("marked");
         botaoMarcar.setAttribute("data-action", "mark");
     }
-    acoesResultado.style.display = "";
+    // "flex" explícito: o CSS esconde .result-actions por padrão (sem style="" inline)
+    acoesResultado.style.display = "flex";
 }
 
 async function atualizarBotaoPendente(encontro) {
@@ -282,7 +319,7 @@ async function alternarMarcar() {
 
     if (acao === "mark") {
         // Add to history
-        await salvarNoHistorico({
+        const result = await salvarNoHistorico({
             titulo: encontroAtual.titulo,
             categoria: encontroAtual.categoria,
             icone: encontroAtual.icone,
@@ -292,18 +329,32 @@ async function alternarMarcar() {
             link: encontroAtual.link || null,
             linkTexto: encontroAtual.linkTexto || null
         });
-        mensagemDeStatus.textContent = encontroAtual.categoria === "Músicas" ? "Marcada como ouvida!" : "Marcada como feita!";
+        mensagemDeStatus.textContent = (encontroAtual.categoria === "Músicas" ? "Marcada como ouvida!" : "Marcada como feita!")
+            + avisoSeSalvoLocal(result);
     } else {
         // Remove from history
         const historico = await obterHistorico();
         const item = historico.find(h => h.titulo === encontroAtual.titulo && h.categoria === encontroAtual.categoria);
         if (item) {
-            await removerDoHistorico(item.id);
-            mensagemDeStatus.textContent = "Desmarcado! Voltará a aparecer nas surpresas.";
+            const result = await removerDoHistorico(item.id);
+            mensagemDeStatus.textContent = "Desmarcado! Voltará a aparecer nas surpresas."
+                + avisoSeSalvoLocal(result);
         }
     }
 
     await atualizarBotaoMarcar(encontroAtual);
+}
+
+/**
+ * Se o usuário está logado mas o item foi salvo só no navegador, avisa.
+ * (O fallback local é NORMAL quando não há login — aí não avisa.)
+ * @param {{origem?: string}} resultado
+ * @returns {string}
+ */
+function avisoSeSalvoLocal(resultado) {
+    if (!resultado || resultado.origem !== 'local') return '';
+    if (!usuarioAtual) return '';
+    return ' ⚠️ Salvo só neste navegador (não foi possível gravar no Supabase).';
 }
 
 async function alternarPendente() {
@@ -326,15 +377,17 @@ async function alternarPendente() {
         if (result.jaExiste) {
             mensagemDeStatus.textContent = "Este encontro já está nos pendentes!";
         } else {
-            mensagemDeStatus.textContent = "Marcado como pendente! Aparecerá no Histórico/Pendentes.";
+            mensagemDeStatus.textContent = "Marcado como pendente! Aparecerá no Histórico/Pendentes."
+                + avisoSeSalvoLocal(result);
         }
     } else {
         // Remove from pending
         const pendentes = await obterPendentes();
         const item = pendentes.find(p => p.titulo === encontroAtual.titulo && p.categoria === encontroAtual.categoria);
         if (item) {
-            await removerDosPendentes(item.id);
-            mensagemDeStatus.textContent = "Removido dos pendentes! Voltará a aparecer nas surpresas.";
+            const result = await removerDosPendentes(item.id);
+            mensagemDeStatus.textContent = "Removido dos pendentes! Voltará a aparecer nas surpresas."
+                + avisoSeSalvoLocal(result);
         }
     }
 
@@ -422,9 +475,10 @@ async function handleFotoPerfil() {
                 const result = await salvarFotoPerfil(e.target.result);
                 if (result.url) {
                     atualizarFotoPerfil(result.url);
-                    mensagemDeStatus.textContent = "Foto de perfil atualizada!";
+                    mensagemDeStatus.textContent = "Foto de perfil atualizada!"
+                        + avisoSeSalvoLocal(result);
                 } else {
-                    mensagemDeStatus.textContent = "Erro ao salvar foto.";
+                    mensagemDeStatus.textContent = result.error?.message || "Erro ao salvar foto.";
                 }
             };
             reader.readAsDataURL(file);
@@ -469,6 +523,7 @@ botaoFecharMenu?.addEventListener("click", fecharMenu);
 backdropMenu?.addEventListener("click", fecharMenu);
 botaoFotoPerfil?.addEventListener("click", handleFotoPerfil);
 botaoFotoPadrao?.addEventListener("click", handleFotoPadrao);
+botaoLogout?.addEventListener("click", handleLogout);
 painelMenu?.addEventListener("keydown", handleMenuKeydown);
 
 // Load saved profile photo on init
@@ -493,11 +548,42 @@ function resetarFotoPerfil() {
 }
 
 /* ==========================================================
+   11.1 SAIR DA CONTA
+   ========================================================== */
+
+async function handleLogout() {
+    const resultado = await fazerLogout();
+    fecharMenu();
+
+    if (resultado?.error) {
+        mensagemDeStatus.textContent = "Não foi possível sair da conta.";
+    } else {
+        mensagemDeStatus.textContent = "Você saiu da conta.";
+    }
+}
+
+/* ==========================================================
    12. UI DE AUTENTICAÇÃO
    ========================================================== */
 
 function atualizarUIAuth() {
-    // Mostra aviso se Supabase não configurado (para páginas que tenham o elemento)
+    const logado = Boolean(usuarioAtual);
+
+    // "Entrar" some quando há sessão; "Sair" aparece no lugar
+    const loginBtn = document.getElementById("login-page-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    const userInfo = document.getElementById("user-info");
+
+    if (loginBtn) loginBtn.hidden = logado;
+    if (logoutBtn) logoutBtn.hidden = !logado;
+    if (userInfo) {
+        userInfo.hidden = !logado;
+        userInfo.textContent = logado
+            ? (usuarioAtual.user_metadata?.full_name || usuarioAtual.email || "Usuário conectado")
+            : "";
+    }
+
+    // Mostra aviso se Supabase não configurado
     const supabaseWarning = document.getElementById("supabase-warning");
     if (supabaseWarning) {
         supabaseWarning.style.display = isSupabaseConfigured() ? "none" : "block";

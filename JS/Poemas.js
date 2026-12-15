@@ -1,8 +1,10 @@
 /* ==========================================================
-   POEMAS - LÓGICA
+   POEMAS - LÓGICA (Supabase + localStorage fallback)
    ========================================================== */
 
-const CAMINHO_POEMAS_JSON = "../JSON/Poemas.json";
+import { listarPoemas } from './data.js';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js';
+
 const LINHAS_POR_ESTROFE = 4;
 const ESTROFES_VISIVEIS = 2;
 
@@ -14,6 +16,10 @@ const contadorPoemas = document.getElementById("poemas-contador");
    INICIALIZAÇÃO
    ========================================================== */
 
+// Marca "R + PP" com a foto de perfil (igual em todas as páginas)
+carregarMarcaComFoto();
+observarMarcaCompartilhada();
+
 if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", carregarPoemas);
 } else {
@@ -23,19 +29,13 @@ if (document.readyState === "loading") {
 listaPoemas.addEventListener("click", tratarCliquePoema);
 
 /* ==========================================================
-   CARREGAMENTO DO JSON
+   CARREGAMENTO DOS POEMAS
    ========================================================== */
 
 async function carregarPoemas() {
     try {
-        const response = await fetch(CAMINHO_POEMAS_JSON);
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const texto = (await response.text()).replace(/^\uFEFF/, "");
-        const dados = JSON.parse(texto);
-        renderizarPoemas(Array.isArray(dados) ? dados : []);
+        const poemas = await listarPoemas();
+        renderizarPoemas(Array.isArray(poemas) ? poemas : []);
     } catch (error) {
         console.error("Erro ao carregar poemas:", error);
         listaPoemas.replaceChildren();

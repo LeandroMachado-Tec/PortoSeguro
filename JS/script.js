@@ -1,9 +1,35 @@
 /* ==========================================================
-   1. OPÇÕES DE ENCONTRO
-   Carregadas de JSON/encontros.json
+   1. IMPORTS & CONFIG
    ========================================================== */
 
-let encontros = [];
+console.log('[script.js] Iniciando carregamento...');
+
+import { 
+    listarEncontros, 
+    obterEncontroAleatorio,
+    obterHistorico,
+    obterPendentes,
+    salvarNoHistorico,
+    removerDoHistorico,
+    adicionarAosPendentes,
+    removerDosPendentes,
+    salvarFotoPerfil,
+    removerFotoPerfil,
+    escapeHtml,
+    formatDate,
+    isSupabaseConfigured,
+    obterUsuario,
+    observarAuth
+} from './data.js';
+
+import {
+    aplicarFotoPerfilNaMarca,
+    restaurarMarcaPadrao,
+    carregarMarcaComFoto,
+    observarMarcaCompartilhada
+} from './brand.js';
+
+console.log('[script.js] Imports carregados');
 
 /* ==========================================================
    2. ELEMENTOS DA PÁGINA
@@ -26,6 +52,7 @@ const resultadoCustoLabel = document.getElementById("result-cost-label");
 const resultadoMetaRight = document.getElementById("result-meta-right");
 const resultadoLink = document.getElementById("result-link");
 const botaoMarcar = document.getElementById("mark-btn");
+const botaoPendente = document.getElementById("pending-btn");
 const acoesResultado = document.getElementById("result-actions");
 
 // Menu elements
@@ -42,39 +69,43 @@ const backdropMenu = painelMenu?.querySelector(".menu-backdrop");
 
 let categoriaSelecionada = "Todas";
 let ultimoTituloSorteado = "";
+let encontroAtual = null;
+let encontrosCache = [];
+let usuarioAtual = null;
 
 /* ==========================================================
-   3.5. PENDENTES STORAGE
+   4. INICIALIZAÇÃO
    ========================================================== */
 
-function obterPendentes() {
-    try {
-        return JSON.parse(localStorage.getItem("pendentesEncontros") || "[]");
-    } catch {
-        return [];
-    }
+async function inicializar() {
+    // Carrega encontros
+    await carregarEncontros();
+    
+    // Carrega foto de perfil salva
+    await carregarFotoPerfilSalva();
+    
+    // Observa mudanças de autenticação
+    observarAuth(async (user) => {
+        usuarioAtual = user;
+        if (user) {
+            // Migra dados locais para Supabase se necessário
+            const { migrarDadosLocalParaSupabase } = await import('./data.js');
+            await migrarDadosLocalParaSupabase();
+            // Recarrega foto do Supabase
+            await carregarFotoPerfilSalva();
+        }
+        atualizarUIAuth();
+    });
+    
+    // Verifica usuário atual
+    usuarioAtual = await obterUsuario();
+    atualizarUIAuth();
 }
 
-function salvarPendentes(pendentes) {
-    localStorage.setItem("pendentesEncontros", JSON.stringify(pendentes));
-}
-
-/* ==========================================================
-   3.5. CARREGAR ENCONTROS DO JSON
-   ========================================================== */
-
-let encontrosCarregados = false;
-
+// Carregar encontros ao iniciar
 async function carregarEncontros() {
     try {
-        // Use ./ to make path explicitly relative to current page directory
-        // This works both locally and on GitHub Pages (served from /PortoSeguro/)
-        const response = await fetch("./JSON/encontros.json");
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        encontros = await response.json();
-        encontrosCarregados = true;
+        encontrosCache = await listarEncontros();
         atualizarMensagemDaCategoria();
     } catch (error) {
         console.error("Erro ao carregar encontros:", error);
@@ -82,8 +113,13 @@ async function carregarEncontros() {
     }
 }
 
-// Carregar encontros ao iniciar
-carregarEncontros();
+console.log('[script.js] Chamando inicializar()...');
+inicializar().catch(err => {
+    console.error('[script.js] Erro na inicialização:', err);
+    const status = document.getElementById('status');
+    if (status) status.textContent = 'Erro ao inicializar: ' + err.message;
+});
+console.log('[script.js] inicializar() chamado (async)');
 
 /* ==========================================================
    4. SELEÇÃO DE CATEGORIA
@@ -127,63 +163,33 @@ function atualizarMensagemDaCategoria() {
    5. SORTEIO DO ENCONTRO
    ========================================================== */
 
-function obterEncontrosDisponiveis() {
-    const historico = obterHistorico();
-    const pendentes = obterPendentes();
-    const titulosMarcados = new Set(historico.map(item => `${item.titulo}|${item.categoria}`));
-    const titulosPendentes = new Set(pendentes.map(item => `${item.titulo}|${item.categoria}`));
-
-    let base = categoriaSelecionada === "Todas"
-        ? encontros
-        : encontros.filter((encontro) => encontro.categoria === categoriaSelecionada);
-
-    // Filter out items already marked as done/heard AND items marked as pending
-    return base.filter(encontro => 
-        !titulosMarcados.has(`${encontro.titulo}|${encontro.categoria}`) &&
-        !titulosPendentes.has(`${encontro.titulo}|${encontro.categoria}`)
-    );
-}
-
-function evitarRepeticaoImediata(encontrosDisponiveis) {
-    const encontrosSemOUltimo = encontrosDisponiveis.filter(
-        (encontro) => encontro.titulo !== ultimoTituloSorteado
-    );
-
-    // Se existir somente uma opção, ela poderá aparecer novamente.
-    return encontrosSemOUltimo.length > 0
-        ? encontrosSemOUltimo
-        : encontrosDisponiveis;
-}
-
-function escolherItemAleatorio(lista) {
-    const indiceAleatorio = Math.floor(Math.random() * lista.length);
-    return lista[indiceAleatorio];
-}
-
 async function sortearEncontro() {
-    // Wait for data to load if not ready
-    if (!encontrosCarregados) {
+    if (encontrosCache.length === 0) {
         mensagemDeStatus.textContent = "Carregando opções...";
         await carregarEncontros();
-        if (!encontrosCarregados) return;
+        if (encontrosCache.length === 0) return;
     }
 
-    const encontrosDisponiveis = obterEncontrosDisponiveis();
+    // Obtém histórico e pendentes atuais
+    const [historico, pendentes] = await Promise.all([
+        obterHistorico(),
+        obterPendentes()
+    ]);
 
-    if (encontrosDisponiveis.length === 0) {
-        mensagemDeStatus.textContent =
-            "Não há opções disponíveis nesta categoria.";
+    const itensExcluidos = [...historico, ...pendentes];
+
+    const encontroSorteado = await obterEncontroAleatorio(
+        categoriaSelecionada,
+        itensExcluidos,
+        ultimoTituloSorteado
+    );
+
+    if (!encontroSorteado) {
+        mensagemDeStatus.textContent = "Não há opções disponíveis nesta categoria.";
         return;
     }
 
-    const opcoesParaOSorteio = evitarRepeticaoImediata(
-        encontrosDisponiveis
-    );
-
-    const encontroSorteado = escolherItemAleatorio(opcoesParaOSorteio);
-
     ultimoTituloSorteado = encontroSorteado.titulo;
-
     exibirResultado(encontroSorteado);
 }
 
@@ -191,13 +197,11 @@ async function sortearEncontro() {
    6. EXIBIÇÃO DO RESULTADO
    ========================================================== */
 
-let encontroAtual = null;
-
 function exibirResultado(encontro) {
     encontroAtual = encontro;
     resultadoIcone.textContent = encontro.icone;
-    resultadoTitulo.textContent = encontro.titulo;
-    resultadoDescricao.textContent = encontro.descricao;
+    resultadoTitulo.textContent = escapeHtml(encontro.titulo);
+    resultadoDescricao.textContent = escapeHtml(encontro.descricao);
     resultadoDuracao.textContent = encontro.duracao;
 
     // Handle cost vs link in the same grid position
@@ -208,20 +212,22 @@ function exibirResultado(encontro) {
         resultadoLink.href = encontro.link;
         resultadoLink.textContent = encontro.linkTexto || "Abrir link";
         resultadoLink.style.display = "inline-flex";
+        resultadoMetaRight.style.display = "block";
     } else if (encontro.custo) {
         // Show cost (for other categories)
         resultadoCustoLabel.style.display = "block";
         resultadoCusto.style.display = "block";
         resultadoCusto.textContent = encontro.custo;
         resultadoLink.style.display = "none";
+        resultadoMetaRight.style.display = "block";
     } else {
         // Hide both
         resultadoMetaRight.style.display = "none";
     }
 
-    // Handle mark button
+    // Update buttons
     atualizarBotaoMarcar(encontro);
-        atualizarBotaoPendente(encontro);
+    atualizarBotaoPendente(encontro);
 
     painelDeResultado.style.display = "block";
     painelDeResultado.classList.add("show");
@@ -235,52 +241,48 @@ function exibirResultado(encontro) {
     }, 40);
 }
 
-function atualizarBotaoMarcar(encontro) {
-    const historico = obterHistorico();
+async function atualizarBotaoMarcar(encontro) {
+    const historico = await obterHistorico();
     const jaMarcado = historico.some(item => item.titulo === encontro.titulo && item.categoria === encontro.categoria);
 
     if (jaMarcado) {
-            botaoMarcar.textContent = encontro.categoria === "Músicas" ? "✓ Marcada como ouvida" : "✓ Marcada como feita";
+        botaoMarcar.textContent = encontro.categoria === "Músicas" ? "✓ Marcada como ouvida" : "✓ Marcada como feita";
         botaoMarcar.classList.add("marked");
         botaoMarcar.setAttribute("data-action", "unmark");
     } else {
-            botaoMarcar.textContent = encontro.categoria === "Músicas" ? "Marcar como ouvida" : "Marcar como feita";
+        botaoMarcar.textContent = encontro.categoria === "Músicas" ? "Marcar como ouvida" : "Marcar como feita";
         botaoMarcar.classList.remove("marked");
         botaoMarcar.setAttribute("data-action", "mark");
     }
-    // Remove inline display to let CSS flex layout work
     acoesResultado.style.display = "";
 }
 
-    function atualizarBotaoPendente(encontro) {
-        const pendentes = obterPendentes();
-        const botaoPendente = document.getElementById("pending-btn");
-        if (!botaoPendente) return;
+async function atualizarBotaoPendente(encontro) {
+    if (!botaoPendente) return;
 
-        const jaPendente = pendentes.some(item => item.titulo === encontro.titulo && item.categoria === encontro.categoria);
+    const pendentes = await obterPendentes();
+    const jaPendente = pendentes.some(item => item.titulo === encontro.titulo && item.categoria === encontro.categoria);
 
-        if (jaPendente) {
-            botaoPendente.textContent = "Remover dos Pendentes";
-            botaoPendente.classList.add("pending-active");
-            botaoPendente.setAttribute("data-action", "remove-pending");
-        } else {
-            botaoPendente.textContent = "Marcar como Pendente";
-            botaoPendente.classList.remove("pending-active");
-            botaoPendente.setAttribute("data-action", "add-pending");
-        }
-            // Remove inline display to let CSS flex layout work
-            botaoPendente.style.display = "";
+    if (jaPendente) {
+        botaoPendente.textContent = "Remover dos Pendentes";
+        botaoPendente.classList.add("pending-active");
+        botaoPendente.setAttribute("data-action", "remove-pending");
+    } else {
+        botaoPendente.textContent = "Marcar como Pendente";
+        botaoPendente.classList.remove("pending-active");
+        botaoPendente.setAttribute("data-action", "add-pending");
     }
+    botaoPendente.style.display = "";
+}
 
-function alternarMarcar() {
+async function alternarMarcar() {
     if (!encontroAtual) return;
 
     const acao = botaoMarcar.getAttribute("data-action");
-    const historico = obterHistorico();
 
     if (acao === "mark") {
         // Add to history
-        historico.push({
+        await salvarNoHistorico({
             titulo: encontroAtual.titulo,
             categoria: encontroAtual.categoria,
             icone: encontroAtual.icone,
@@ -288,69 +290,55 @@ function alternarMarcar() {
             duracao: encontroAtual.duracao,
             custo: encontroAtual.custo || null,
             link: encontroAtual.link || null,
-            linkTexto: encontroAtual.linkTexto || null,
-            data: new Date().toISOString()
+            linkTexto: encontroAtual.linkTexto || null
         });
-        salvarHistorico(historico);
         mensagemDeStatus.textContent = encontroAtual.categoria === "Músicas" ? "Marcada como ouvida!" : "Marcada como feita!";
     } else {
         // Remove from history
-        const index = historico.findIndex(item => item.titulo === encontroAtual.titulo && item.categoria === encontroAtual.categoria);
-        if (index !== -1) {
-            historico.splice(index, 1);
-            salvarHistorico(historico);
+        const historico = await obterHistorico();
+        const item = historico.find(h => h.titulo === encontroAtual.titulo && h.categoria === encontroAtual.categoria);
+        if (item) {
+            await removerDoHistorico(item.id);
             mensagemDeStatus.textContent = "Desmarcado! Voltará a aparecer nas surpresas.";
-            }
         }
-
-        atualizarBotaoMarcar(encontroAtual);
     }
 
-    function alternarPendente() {
-        if (!encontroAtual) return;
-
-        const botaoPendente = document.getElementById("pending-btn");
-        const acao = botaoPendente.getAttribute("data-action");
-        const pendentes = obterPendentes();
-
-        if (acao === "add-pending") {
-            // Add to pending
-            pendentes.push({
-                titulo: encontroAtual.titulo,
-                categoria: encontroAtual.categoria,
-                icone: encontroAtual.icone,
-                descricao: encontroAtual.descricao,
-                duracao: encontroAtual.duracao,
-                custo: encontroAtual.custo || null,
-                link: encontroAtual.link || null,
-                linkTexto: encontroAtual.linkTexto || null,
-                data: new Date().toISOString()
-            });
-            salvarPendentes(pendentes);
-            mensagemDeStatus.textContent = "Marcado como pendente! Aparecerá no Histórico/Pendentes.";
-        } else {
-            // Remove from pending
-            const index = pendentes.findIndex(item => item.titulo === encontroAtual.titulo && item.categoria === encontroAtual.categoria);
-            if (index !== -1) {
-                pendentes.splice(index, 1);
-                salvarPendentes(pendentes);
-                mensagemDeStatus.textContent = "Removido dos pendentes! Voltará a aparecer nas surpresas.";
-            }
-        }
-
-        atualizarBotaoPendente(encontroAtual);
-    }
-
-function obterHistorico() {
-    try {
-        return JSON.parse(localStorage.getItem("historicoEncontros") || "[]");
-    } catch {
-        return [];
-    }
+    await atualizarBotaoMarcar(encontroAtual);
 }
 
-function salvarHistorico(historico) {
-    localStorage.setItem("historicoEncontros", JSON.stringify(historico));
+async function alternarPendente() {
+    if (!encontroAtual) return;
+
+    const acao = botaoPendente.getAttribute("data-action");
+
+    if (acao === "add-pending") {
+        // Add to pending
+        const result = await adicionarAosPendentes({
+            titulo: encontroAtual.titulo,
+            categoria: encontroAtual.categoria,
+            icone: encontroAtual.icone,
+            descricao: encontroAtual.descricao,
+            duracao: encontroAtual.duracao,
+            custo: encontroAtual.custo || null,
+            link: encontroAtual.link || null,
+            linkTexto: encontroAtual.linkTexto || null
+        });
+        if (result.jaExiste) {
+            mensagemDeStatus.textContent = "Este encontro já está nos pendentes!";
+        } else {
+            mensagemDeStatus.textContent = "Marcado como pendente! Aparecerá no Histórico/Pendentes.";
+        }
+    } else {
+        // Remove from pending
+        const pendentes = await obterPendentes();
+        const item = pendentes.find(p => p.titulo === encontroAtual.titulo && p.categoria === encontroAtual.categoria);
+        if (item) {
+            await removerDosPendentes(item.id);
+            mensagemDeStatus.textContent = "Removido dos pendentes! Voltará a aparecer nas surpresas.";
+        }
+    }
+
+    await atualizarBotaoPendente(encontroAtual);
 }
 
 /* ==========================================================
@@ -365,7 +353,7 @@ botaoSurpresa.addEventListener("click", sortearEncontro);
 botaoSortearNovamente.addEventListener("click", sortearEncontro);
 botaoRecolher?.addEventListener("click", recolherResultado);
 botaoMarcar?.addEventListener("click", alternarMarcar);
-document.getElementById("pending-btn")?.addEventListener("click", alternarPendente);
+botaoPendente?.addEventListener("click", alternarPendente);
 
 /* ==========================================================
    8. MENU HAMBÚRGUER
@@ -420,23 +408,24 @@ function handleMenuKeydown(event) {
     }
 }
 
-function handleFotoPerfil() {
-    // Create a file input for profile photo
+async function handleFotoPerfil() {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
     input.style.display = "none";
 
-    input.addEventListener("change", (event) => {
+    input.addEventListener("change", async (event) => {
         const file = event.target.files[0];
         if (file) {
             const reader = new FileReader();
-            reader.onload = (e) => {
-                // Store the photo in localStorage
-                localStorage.setItem("profilePhoto", e.target.result);
-                // Update brand mark with photo
-                atualizarFotoPerfil(e.target.result);
-                mensagemDeStatus.textContent = "Foto de perfil atualizada!";
+            reader.onload = async (e) => {
+                const result = await salvarFotoPerfil(e.target.result);
+                if (result.url) {
+                    atualizarFotoPerfil(result.url);
+                    mensagemDeStatus.textContent = "Foto de perfil atualizada!";
+                } else {
+                    mensagemDeStatus.textContent = "Erro ao salvar foto.";
+                }
             };
             reader.readAsDataURL(file);
         }
@@ -449,20 +438,11 @@ function handleFotoPerfil() {
 }
 
 function atualizarFotoPerfil(fotoDataUrl) {
-    const brandMark = document.querySelector(".brand-mark");
-    if (brandMark) {
-        brandMark.style.backgroundImage = `url(${fotoDataUrl})`;
-        brandMark.style.backgroundSize = "cover";
-        brandMark.style.backgroundPosition = "center";
-        brandMark.textContent = "";
-    }
+    aplicarFotoPerfilNaMarca(fotoDataUrl);
 }
 
-function carregarFotoPerfilSalva() {
-    const fotoSalva = localStorage.getItem("profilePhoto");
-    if (fotoSalva) {
-        atualizarFotoPerfil(fotoSalva);
-    }
+async function carregarFotoPerfilSalva() {
+    await carregarMarcaComFoto();
 }
 
 /* ==========================================================
@@ -494,25 +474,32 @@ painelMenu?.addEventListener("keydown", handleMenuKeydown);
 // Load saved profile photo on init
 carregarFotoPerfilSalva();
 
+// Mantém a marca "R + PP" sincronizada entre abas
+observarMarcaCompartilhada();
+
 /* ==========================================================
    11. FOTO PADRÃO
    ========================================================== */
 
-function handleFotoPadrao() {
-    // Remove saved photo from localStorage
-    localStorage.removeItem("profilePhoto");
-    // Reset brand mark to default
+async function handleFotoPadrao() {
+    await removerFotoPerfil();
     resetarFotoPerfil();
     mensagemDeStatus.textContent = "Foto padrão restaurada!";
     fecharMenu();
 }
 
 function resetarFotoPerfil() {
-    const brandMark = document.querySelector(".brand-mark");
-    if (brandMark) {
-        brandMark.style.backgroundImage = "";
-        brandMark.style.backgroundSize = "";
-        brandMark.style.backgroundPosition = "";
-        brandMark.textContent = "R + PP";
+    restaurarMarcaPadrao();
+}
+
+/* ==========================================================
+   12. UI DE AUTENTICAÇÃO
+   ========================================================== */
+
+function atualizarUIAuth() {
+    // Mostra aviso se Supabase não configurado (para páginas que tenham o elemento)
+    const supabaseWarning = document.getElementById("supabase-warning");
+    if (supabaseWarning) {
+        supabaseWarning.style.display = isSupabaseConfigured() ? "none" : "block";
     }
 }

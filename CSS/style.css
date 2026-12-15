@@ -4,6 +4,8 @@
 
 :root {
     color-scheme: light dark;
+
+    /* ---------- Tema claro (padrão / fallback) ---------- */
     --bg: #f4f1ed;
     --surface: #fffdfa;
     --surface-2: #ebe5de;
@@ -14,6 +16,69 @@
     --accent-dark: #712735;
     --accent-soft: #f1dfe2;
     --shadow: 0 14px 40px rgba(52, 39, 35, 0.08);
+
+    /* Estados interativos */
+    --hover-line: #bfaeb0;
+    --hover-bg: #ffffff;
+    --hover-bg-soft: #f4f1ed;
+    --active-bg: #ebe5de;
+    --active-bg-plain: transparent;
+    --menu-btn-bg: #fffdfa;
+    --menu-btn-border: #ddd5cd;
+    --menu-close-hover-border: #8d3544;
+    --menu-close-hover-bg: #f1dfe2;
+    --on-accent: #ffffff;
+    --accent-shadow: 0 4px 14px rgba(141, 53, 68, 0.15);
+    --accent-shadow-lg: 0 6px 20px rgba(141, 53, 68, 0.25);
+    --accent-shadow-sm: 0 2px 8px rgba(141, 53, 68, 0.15);
+    --shadow-xs: 0 2px 8px rgba(0, 0, 0, 0.08);
+
+    /* ---------- Marca "R + PP" (idêntica em todas as páginas) ---------- */
+    --brand-mark-bg: #8d3544;
+    --brand-mark-fg: #ffffff;
+}
+
+/* ---------- Tema escuro + claro automáticos (light-dark) ---------- */
+@supports (color: light-dark(#000, #fff)) {
+    :root {
+        --bg: light-dark(#f4f1ed, #171514);
+        --surface: light-dark(#fffdfa, #211e1d);
+        --surface-2: light-dark(#ebe5de, #312c2a);
+        --text: light-dark(#24211f, #f3efeb);
+        --muted: light-dark(#716a65, #b9afaa);
+        --line: light-dark(#ddd5cd, #403a37);
+        --accent: light-dark(#8d3544, #c56d7c);
+        --accent-dark: light-dark(#712735, #dd8795);
+        --accent-soft: light-dark(#f1dfe2, #43282e);
+        --shadow: light-dark(0 14px 40px rgba(52, 39, 35, 0.08), 0 16px 44px rgba(0, 0, 0, 0.24));
+
+        --hover-line: light-dark(#bfaeb0, #746661);
+        --hover-bg: light-dark(#ffffff, #282321);
+        --hover-bg-soft: light-dark(#f4f1ed, #282321);
+        --active-bg: light-dark(#ebe5de, #312c2a);
+        --active-bg-plain: light-dark(transparent, #312c2a);
+        --menu-btn-bg: light-dark(#fffdfa, #2b2725);
+        --menu-btn-border: light-dark(#ddd5cd, #5a524e);
+        --menu-close-hover-border: light-dark(#8d3544, #746661);
+        --menu-close-hover-bg: light-dark(#f1dfe2, #282321);
+        --on-accent: light-dark(#ffffff, #211518);
+        --accent-shadow: light-dark(0 4px 14px rgba(141, 53, 68, 0.15), 0 4px 14px rgba(197, 109, 124, 0.2));
+        --accent-shadow-lg: light-dark(0 6px 20px rgba(141, 53, 68, 0.25), 0 6px 20px rgba(197, 109, 124, 0.35));
+        --accent-shadow-sm: light-dark(0 2px 8px rgba(141, 53, 68, 0.15), 0 2px 8px rgba(197, 109, 124, 0.2));
+        --shadow-xs: light-dark(0 2px 8px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.2));
+
+        --brand-mark-bg: light-dark(#8d3544, #c56d7c);
+        --brand-mark-fg: light-dark(#ffffff, #211518);
+    }
+}
+
+/* Escolha manual do usuário sobrepõe a preferência do sistema */
+html[data-theme="claro"] {
+    color-scheme: light;
+}
+
+html[data-theme="escuro"] {
+    color-scheme: dark;
 }
 
 * {
@@ -73,14 +138,21 @@ body {
     display: grid;
     width: 47px;
     height: 47px;
+    flex: 0 0 auto;
     place-items: center;
     border-radius: 50%;
-    background: var(--accent);
-    color: #ffffff;
+    background: var(--brand-mark-bg);
+    color: var(--brand-mark-fg);
     font-family: Georgia, serif;
     font-size: 13px;
     font-style: italic;
+    line-height: 1;
     overflow: hidden;
+}
+
+/* Com foto de perfil, a marca mostra a imagem (sem brilhos decorativos) */
+.brand-mark[data-foto-perfil="true"] {
+    box-shadow: none;
 }
 
 .topbar-actions {
@@ -107,17 +179,17 @@ body {
     width: 40px;
     height: 40px;
     place-items: center;
-    border: 1px solid var(--line);
+    border: 1px solid var(--menu-btn-border);
     border-radius: 12px;
-    background: var(--surface);
+    background: var(--menu-btn-bg);
     color: var(--text);
     cursor: pointer;
     transition: border-color 0.16s ease, background 0.16s ease;
 }
 
 .menu-btn:hover {
-    border-color: #bfaeb0;
-    background: #ffffff;
+    border-color: var(--hover-line);
+    background: var(--hover-bg);
 }
 
 .menu-btn:active {
@@ -265,9 +337,9 @@ body {
     width: 36px;
     height: 36px;
     flex: 0 0 auto;
-    border: 1px solid var(--line);
+    border: 1px solid var(--menu-btn-border);
     border-radius: 50%;
-    background: var(--surface);
+    background: var(--menu-btn-bg);
     color: var(--text);
     cursor: pointer;
     display: grid;
@@ -277,8 +349,8 @@ body {
 }
 
 .menu-close:hover {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+    border-color: var(--menu-close-hover-border);
+    background: var(--menu-close-hover-bg);
     transform: rotate(90deg);
 }
 
@@ -329,12 +401,12 @@ body {
 
 .menu-item:hover {
     border-color: var(--line);
-    background: var(--bg);
+    background: var(--hover-bg-soft);
     transform: translateX(3px);
 }
 
 .menu-item:active {
-    background: var(--surface-2);
+    background: var(--active-bg);
     transform: translateX(1px);
 }
 
@@ -467,8 +539,8 @@ h1 {
 }
 
 .choice:hover {
-    border-color: #bfaeb0;
-    background: #ffffff;
+    border-color: var(--hover-line);
+    background: var(--hover-bg);
 }
 
 .choice:active {
@@ -496,7 +568,7 @@ h1 {
 
 .choice.active .choice-icon {
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent);
 }
 
 .choice-name {
@@ -523,7 +595,7 @@ h1 {
     border: 0;
     border-radius: 15px;
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent);
     font-size: 14px;
     font-weight: 800;
     cursor: pointer;
@@ -603,11 +675,12 @@ button:focus-visible {
 }
 
 .collapse-btn:hover {
-    border-color: #bfaeb0;
-    background: var(--bg);
+    border-color: var(--hover-line);
+    background: var(--hover-bg-soft);
 }
 
 .collapse-btn:active {
+    background: var(--active-bg-plain);
     transform: scale(0.95);
 }
 
@@ -654,9 +727,10 @@ button:focus-visible {
 }
 
 .meta-item {
-    padding: 10px 11px;
+    padding: 10px 12px;
     border-radius: 12px;
     background: var(--bg);
+    min-width: 0;
 }
 
 .meta-label {
@@ -670,16 +744,18 @@ button:focus-visible {
 }
 
 .meta-value {
+    display: block;
     font-size: 12px;
     font-weight: 800;
 }
 
+/* Link do YouTube no resultado - aparece apenas para Músicas, ao lado da Duração */
 .result-link {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
     width: 100%;
-    justify-content: center;
     padding: 12px 16px;
     border: 1px solid var(--accent);
     border-radius: 12px;
@@ -688,12 +764,12 @@ button:focus-visible {
     font-size: 13px;
     font-weight: 700;
     text-decoration: none;
-    transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
 
 .result-link:hover {
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent);
     border-color: var(--accent-dark);
     transform: translateY(-1px);
 }
@@ -703,20 +779,31 @@ button:focus-visible {
 }
 
 .again {
+    display: block;
     width: 100%;
-    margin-top: 13px;
-    padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: 13px;
+    max-width: 320px;
+    margin: 13px auto 0;
+    padding: 14px 24px;
+    border: 2px solid var(--accent);
+    border-radius: 14px;
     background: transparent;
-    color: var(--text);
-    font-size: 12px;
+    color: var(--accent);
+    font-size: 13px;
     font-weight: 800;
+    text-align: center;
     cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
 
 .again:hover {
-    background: var(--bg);
+    background: var(--accent-soft);
+    border-color: var(--accent-dark);
+    color: var(--accent-dark);
+    transform: translateY(-2px);
+}
+
+.again:active {
+    transform: translateY(0);
 }
 
 /* ==========================================================
@@ -749,20 +836,20 @@ button:focus-visible {
     border: 2px solid var(--accent);
     background: var(--accent-soft);
     color: var(--accent-dark);
-    box-shadow: 0 4px 14px rgba(141, 53, 68, 0.15);
+    box-shadow: var(--accent-shadow);
 }
 
 .pending-btn:hover {
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent);
     border-color: var(--accent-dark);
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(141, 53, 68, 0.25);
+    box-shadow: var(--accent-shadow-lg);
 }
 
 .pending-btn:active {
     transform: translateY(0);
-    box-shadow: 0 2px 8px rgba(141, 53, 68, 0.15);
+    box-shadow: var(--accent-shadow-sm);
 }
 
 .pending-btn.pending-active {
@@ -774,10 +861,10 @@ button:focus-visible {
 
 .pending-btn.pending-active:hover {
     background: var(--bg);
-    border-color: #bfaeb0;
+    border-color: var(--hover-line);
     color: var(--text);
     transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--shadow-xs);
 }
 
 .mark-btn {
@@ -788,7 +875,7 @@ button:focus-visible {
 
 .mark-btn:hover {
     background: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent);
     border-color: var(--accent-dark);
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(141, 53, 68, 0.25);
@@ -806,36 +893,9 @@ button:focus-visible {
 
 .mark-btn.marked:hover {
     background: var(--bg);
-    border-color: #bfaeb0;
+    border-color: var(--hover-line);
     color: var(--text);
     transform: translateY(-1px);
-}
-
-/* Botão "Quero ver outra opção" - mais destaque */
-.again {
-    width: 100%;
-    max-width: 320px;
-    margin-top: 10px;
-    padding: 14px 24px;
-    border: 2px solid var(--accent);
-    border-radius: 14px;
-    background: transparent;
-    color: var(--accent);
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
-}
-
-.again:hover {
-    background: var(--accent-soft);
-    border-color: var(--accent-dark);
-    color: var(--accent-dark);
-    transform: translateY(-2px);
-}
-
-.again:active {
-    transform: translateY(0);
 }
 
 @keyframes result-in {
@@ -953,177 +1013,248 @@ button:focus-visible {
 }
 
 /* ==========================================================
-   10. MODO ESCURO AUTOMÁTICO
+   10. MODO ESCURO (AUTOMÁTICO E MANUAL)
+   ==========================================================
+
+   O tema escuro agora é resolvido pela função CSS light-dark(),
+   declarada no :root. Isso cobre automaticamente:
+   - preferência do sistema (prefers-color-scheme)
+   - escolha manual do usuário via data-theme="claro"|"escuro"
+   Sem duplicar regras.
+
+   Estados interativos (.choice:hover, .menu-item:hover, botões
+   de resultado, etc.) usam as variáveis --hover-*, --active-*,
+   --menu-btn-* e --accent-shadow* para resolver as duas cores.
    ========================================================== */
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        color-scheme: dark;
-        --bg: #171514;
-        --surface: #211e1d;
-        --surface-2: #312c2a;
-        --text: #f3efeb;
-        --muted: #b9afaa;
-        --line: #403a37;
-        --accent: #c56d7c;
-        --accent-dark: #dd8795;
-        --accent-soft: #43282e;
-        --shadow: 0 16px 44px rgba(0, 0, 0, 0.24);
+/* ==========================================================
+   11. MELHORIAS PARA MOBILE (TOUCH E USABILIDADE)
+   ========================================================== */
+
+/* Previne zoom duplo em inputs em iOS */
+input, select, textarea {
+    font-size: 16px;
+}
+
+/* Touch targets mínimos de 44px em mobile */
+@media (max-width: 480px) {
+    button, [role="button"], .menu-item, .choice {
+        min-height: 48px;
+        min-width: 48px;
     }
 
-    .choice:hover {
-        border-color: #746661;
-        background: #282321;
+    .menu-item {
+        padding: 16px 14px;
+        font-size: 16px;
+    }
+
+    .menu-item-icon {
+        width: 44px;
+        height: 44px;
+        font-size: 22px;
+    }
+
+    .theme-toggle {
+        width: 44px;
+        height: 44px;
+    }
+
+    .choice {
+        min-height: 100px;
+        padding: 14px;
+    }
+
+    .choice-name {
+        font-size: 13px;
+        line-height: 1.3;
+    }
+
+    .choice-note {
+        font-size: 10px;
+        line-height: 1.3;
     }
 
     .primary {
-        color: #211518;
+        padding: 16px 20px;
+        font-size: 15px;
     }
 
-    .menu-btn,
-    .menu-close {
-        border-color: #5a524e;
-        background: #2b2725;
-        color: #f3efeb;
+    .again {
+        max-width: none;
+        padding: 16px 24px;
+        font-size: 14px;
     }
 
-    .menu-btn:hover {
-        border-color: #746661;
-        background: #282321;
+    .mark-btn, .pending-btn {
+        padding: 18px 24px;
+        font-size: 15px;
     }
 
-    .menu-close:hover {
-        border-color: #746661;
-        background: #282321;
+    .result-actions .mark-btn,
+    .result-actions .pending-btn {
+        max-width: none;
+        width: 100%;
     }
 
-    .collapse-btn:hover {
-        border-color: #746661;
-        background: #282321;
+    .panel {
+        padding: 16px;
+    }
+
+    .intro h1 {
+        font-size: 30px;
+        line-height: 1.2;
+    }
+
+    .date-app {
+        padding: 14px;
+    }
+
+    .shell {
+        max-width: 100%;
+    }
+
+    .result {
+        padding: 18px;
+    }
+
+    .result h2 {
+        font-size: 22px;
+    }
+
+    .description {
+        font-size: 14px;
+    }
+
+    .meta {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    .history-item {
+        padding: 14px;
+    }
+
+    .history-item-title {
+        font-size: 18px;
+    }
+
+    .history-item-actions {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .history-unmark-btn,
+    .history-pending-remove-btn,
+    .history-pending-mark-btn {
+        width: 100%;
+        justify-content: center;
+        padding: 14px 20px;
+    }
+
+    .poema-card {
+        padding: 18px 16px;
+    }
+
+    .poema-titulo {
+        font-size: 21px;
+    }
+
+    .poema-linha {
+        font-size: 15px;
+    }
+
+    .poema-frase-texto {
+        font-size: 15.5px;
+    }
+}
+
+/* ==========================================================
+   12. BOTÃO DE ALTERNAR TEMA (CLARO / ESCURO)
+   ========================================================== */
+
+.theme-toggle {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--menu-btn-border);
+    border-radius: 13px;
+    background: var(--menu-btn-bg);
+    color: var(--text);
+    line-height: 0;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease,
+        transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.theme-toggle:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    transform: translateY(-2px);
+    box-shadow: var(--accent-shadow);
+}
+
+.theme-toggle:active {
+    transform: translateY(0);
+}
+
+.theme-toggle svg {
+    width: 19px;
+    height: 19px;
+    fill: currentColor;
+}
+
+/* Alterna os ícones conforme o tema efetivo */
+.theme-toggle .icon-sun {
+    display: none;
+}
+
+html[data-theme="escuro"] .theme-toggle .icon-sun {
+    display: block;
+}
+
+html[data-theme="escuro"] .theme-toggle .icon-moon {
+    display: none;
+}
+
+/* Quando o sistema é escuro (tema "auto"), mostra o sol */
+@media (prefers-color-scheme: dark) {
+    html:not([data-theme="claro"]) .theme-toggle .icon-sun {
+        display: block;
+    }
+
+    html:not([data-theme="claro"]) .theme-toggle .icon-moon {
+        display: none;
+    }
+}
+
+/* ==========================================================
+   13. MELHORIAS DE FOCO VISÍVEL PARA ACESSIBILIDADE EM MOBILE
+   ========================================================== */
+
+@media (hover: none) and (pointer: coarse) {
+    button:active, .menu-item:active, .choice:active {
+        transform: scale(0.98);
+        background: var(--surface-2);
     }
 
     .menu-item:hover {
-        background: #282321;
+        transform: none;
     }
 
-    .menu-item:active {
-        background: #312c2a;
+    .choice:hover {
+        transform: none;
     }
+}
 
-    .collapse-btn:hover {
-        border-color: #746661;
-        background: #282321;
+/* Reduz movimento em mobile quando solicitado */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
-
-    .collapse-btn:active {
-        background: #312c2a;
-    }
-
-    .result-link:hover {
-        background: var(--accent);
-        color: #ffffff;
-        border-color: var(--accent-dark);
-    }
-
-    .result-link:active {
-        transform: translateY(0);
-    }
-
-    .mark-btn:hover {
-        background: var(--accent);
-        color: #ffffff;
-        border-color: var(--accent-dark);
-    }
-
-    .mark-btn:active {
-        transform: translateY(0);
-    }
-
-    .mark-btn.marked {
-        background: var(--surface-2);
-        border-color: var(--line);
-        color: var(--muted);
-    }
-
-    .mark-btn.marked:hover {
-        background: var(--bg);
-        border-color: #746661;
-        color: var(--text);
-    }
-
-    .pending-btn {
-    border: 2px solid var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent-dark);
-    box-shadow: 0 4px 14px rgba(197, 109, 124, 0.2);
-}
-
-.pending-btn:hover {
-    background: var(--accent);
-    color: #ffffff;
-    border-color: var(--accent-dark);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(197, 109, 124, 0.35);
-}
-
-.pending-btn:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 8px rgba(197, 109, 124, 0.2);
-}
-
-.pending-btn.pending-active {
-    background: var(--surface-2);
-    border-color: var(--line);
-    color: var(--muted);
-    box-shadow: none;
-}
-
-.pending-btn.pending-active:hover {
-    background: var(--bg);
-    border-color: #746661;
-    color: var(--text);
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-}
-
-.mark-btn:hover {
-    background: var(--accent);
-    color: #ffffff;
-    border-color: var(--accent-dark);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(197, 109, 124, 0.35);
-}
-
-.mark-btn:active {
-    transform: translateY(0);
-}
-
-.mark-btn.marked {
-    background: var(--surface-2);
-    border-color: var(--line);
-    color: var(--muted);
-}
-
-.mark-btn.marked:hover {
-    background: var(--bg);
-    border-color: #746661;
-    color: var(--text);
-    transform: translateY(-1px);
-}
-
-.again {
-    border: 2px solid var(--accent);
-    color: var(--accent);
-}
-
-.again:hover {
-    background: var(--accent-soft);
-    border-color: var(--accent-dark);
-    color: var(--accent-dark);
-    transform: translateY(-2px);
-}
-
-.again:active {
-    transform: translateY(0);
-}
 }

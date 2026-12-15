@@ -278,16 +278,8 @@
     color: var(--text);
 }
 
-.poemas-app .brand-mark {
-    background: linear-gradient(140deg, #d98bff, #6f5bff 55%, #4fb8ff);
-    box-shadow: 0 0 22px rgba(180, 92, 255, 0.45);
-}
-
-/* Quando há foto de perfil, remover o gradiente e sombra */
-.poemas-app .brand-mark[style*="background-image"] {
-    background: none;
-    box-shadow: none;
-}
+/* A marca "R + PP" mantém o mesmo visual das demais páginas
+   (definido em style.css) — sem gradiente ou brilho próprios. */
 
 .poemas-app .intro {
     margin-bottom: 22px;

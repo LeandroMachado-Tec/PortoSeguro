@@ -6,12 +6,16 @@
     <meta name="theme-color" content="#8d3544">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171514">
     <meta name="color-scheme" content="light dark">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+    <!-- CSP: Adicione a URL do seu projeto Supabase (ex: https://abcdefgh.supabase.co) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://leandromachado-tec.github.io https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co;">
 
     <title>Porto Seguro | Histórico/Pendentes</title>
 
-    <link rel="stylesheet" href="../CSS/style.css">
-    <link rel="stylesheet" href="../CSS/historico.css">
+    <link rel="stylesheet" href="../CSS/style.css?v=8">
+    <link rel="stylesheet" href="../CSS/historico.css?v=8">
+
+    <!-- Aplica o tema salvo antes da renderização (evita flash) -->
+    <script src="../JS/theme.js?v=8"></script>
 </head>
 <body>
     <main id="history-app" class="date-app">
@@ -24,6 +28,21 @@
                     <span class="brand-mark" aria-hidden="true">R + PP</span>
                     <span>Porto Seguro</span>
                 </div>
+
+                <button
+                    id="theme-toggle"
+                    type="button"
+                    class="theme-toggle"
+                    aria-label="Alternar tema claro e escuro"
+                    title="Alternar tema"
+                >
+                    <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12.3 4.9c.4-.2.1-1-.4-1a8.5 8.5 0 1 0 8.2 12.8c.1-.5-.6-.8-.9-.4a5.9 5.9 0 0 1-9-6.9c0-.3 0-.4.1-.5z" />
+                    </svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-13a1 1 0 0 1 1 1v1.5a1 1 0 1 1-2 0V5a1 1 0 0 1 1-1zm0 14a1 1 0 0 1 1 1V20a1 1 0 1 1-2 0v-1a1 1 0 0 1 1-1zm7-7a1 1 0 0 1 1 1h-1.5a1 1 0 1 1 0-2H20a1 1 0 0 1 1 1zM5 12a1 1 0 0 1-1 1h-1.5a1 1 0 1 1 0-2H4a1 1 0 0 1 1 1zm10.95 6.36a1 1 0 0 1 0 1.42l-1.06 1.06a1 1 0 1 1-1.42-1.42l1.06-1.06a1 1 0 0 1 1.42 0zM6.53 17.54a1 1 0 0 1 0 1.42L5.47 20a1 1 0 1 1-1.42-1.42l1.06-1.06a1 1 0 0 1 1.42 0zm10.9 1.06a1 1 0 0 1 1.42 0l1.06 1.06A1 1 0 1 1 18.49 20l-1.06-1.06a1 1 0 0 1 0-1.42zM18.49 4a1 1 0 0 1 0 1.42l-1.06 1.06a1 1 0 1 1-1.42-1.42L17.07 3a1 1 0 0 1 1.42 0zM6.53 6.46a1 1 0 0 1-1.42 0L4.05 5.4A1 1 0 1 1 5.47 3.98l1.06 1.06a1 1 0 0 1 0 1.42z" />
+                    </svg>
+                </button>
             </header>
 
             <section class="intro">
@@ -119,25 +138,8 @@
         </div>
     </main>
 
-    <script src="../JS/historico.js"></script>
-        <script>
-            // Load saved profile photo on init
-            function atualizarFotoPerfil(fotoDataUrl) {
-                const brandMark = document.querySelector(".brand-mark");
-                if (brandMark) {
-                    brandMark.style.backgroundImage = `url(${fotoDataUrl})`;
-                    brandMark.style.backgroundSize = "cover";
-                    brandMark.style.backgroundPosition = "center";
-                    brandMark.textContent = "";
-                }
-            }
-            function carregarFotoPerfilSalva() {
-                const fotoSalva = localStorage.getItem("profilePhoto");
-                if (fotoSalva) {
-                    atualizarFotoPerfil(fotoSalva);
-                }
-            }
-            carregarFotoPerfilSalva();
-        </script>
+    <!-- Supabase JS Client (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script type="module" src="../JS/historico.js?v=8"></script>
 </body>
 </html>

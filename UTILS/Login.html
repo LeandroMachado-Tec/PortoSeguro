@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8d3544">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171514">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Entre no PortoSeguro para guardar seu histórico e pendentes.">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://leandromachado-tec.github.io https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co;">
+
+    <title>Porto Seguro | Entrar</title>
+
+    <link rel="stylesheet" href="../CSS/style.css?v=8">
+    <link rel="stylesheet" href="../CSS/login.css?v=8">
+
+    <!-- Aplica o tema salvo antes da renderização (evita flash) -->
+    <script src="../JS/theme.js?v=8"></script>
+</head>
+<body>
+    <main id="login-app" class="date-app login-app">
+        <div class="shell login-shell">
+            <header class="login-topbar">
+                <div class="brand">
+                    <span class="brand-mark" aria-hidden="true">R + PP</span>
+                    <span>Porto Seguro</span>
+                </div>
+
+                <button
+                    id="theme-toggle"
+                    type="button"
+                    class="theme-toggle"
+                    aria-label="Alternar tema claro e escuro"
+                    title="Alternar tema"
+                >
+                    <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12.3 4.9c.4-.2.1-1-.4-1a8.5 8.5 0 1 0 8.2 12.8c.1-.5-.6-.8-.9-.4a5.9 5.9 0 0 1-9-6.9c0-.3 0-.4.1-.5z" />
+                    </svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-13a1 1 0 0 1 1 1v1.5a1 1 0 1 1-2 0V5a1 1 0 0 1 1-1zm0 14a1 1 0 0 1 1 1V20a1 1 0 1 1-2 0v-1a1 1 0 0 1 1-1zm7-7a1 1 0 0 1 1 1h-1.5a1 1 0 1 1 0-2H20a1 1 0 0 1 1 1zM5 12a1 1 0 0 1-1 1h-1.5a1 1 0 1 1 0-2H4a1 1 0 0 1 1 1zm10.95 6.36a1 1 0 0 1 0 1.42l-1.06 1.06a1 1 0 1 1-1.42-1.42l1.06-1.06a1 1 0 0 1 1.42 0zM6.53 17.54a1 1 0 0 1 0 1.42L5.47 20a1 1 0 1 1-1.42-1.42l1.06-1.06a1 1 0 0 1 1.42 0zm10.9 1.06a1 1 0 0 1 1.42 0l1.06 1.06A1 1 0 1 1 18.49 20l-1.06-1.06a1 1 0 0 1 0-1.42zM18.49 4a1 1 0 0 1 0 1.42l-1.06 1.06a1 1 0 1 1-1.42-1.42L17.07 3a1 1 0 0 1 1.42 0zM6.53 6.46a1 1 0 0 1-1.42 0L4.05 5.4A1 1 0 1 1 5.47 3.98l1.06 1.06a1 1 0 0 1 0 1.42z" />
+                    </svg>
+                </button>
+            </header>
+
+            <section class="login-head">
+                <p class="eyebrow">Bem-vindo de volta</p>
+                <h1 id="login-title">Entre para guardar nossas memórias</h1>
+                <p id="login-copy" class="intro-copy">
+                    Faça login para manter seu histórico e pendentes salvos em qualquer dispositivo.
+                </p>
+            </section>
+
+            <section class="login-card" aria-labelledby="login-title">
+                <!-- Botão Google -->
+                <button id="google-btn" type="button" class="btn-google">
+                    <svg viewBox="0 0 48 48" aria-hidden="true">
+                        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.17 7.09-10.32 7.09-17.65z" />
+                        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                    </svg>
+                    <span>Entrar com Google</span>
+                </button>
+
+                <div id="login-divider" class="login-divider">ou com seu e-mail</div>
+
+                <!-- Mensagem de status -->
+                <p id="login-message" class="login-message" role="status" aria-live="polite"></p>
+
+                <!-- Formulário de login -->
+                <form id="login-form" class="login-form" novalidate>
+                    <div class="login-field">
+                        <label class="login-label" for="email-input">E-mail</label>
+                        <div class="login-input-wrap">
+                            <input
+                                id="email-input"
+                                name="email"
+                                type="email"
+                                class="login-input"
+                                placeholder="voce@email.com"
+                                autocomplete="email"
+                                inputmode="email"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <div class="login-field">
+                        <label class="login-label" for="password-input">Senha</label>
+                        <div class="login-input-wrap">
+                            <input
+                                id="password-input"
+                                name="password"
+                                type="password"
+                                class="login-input has-toggle"
+                                placeholder="Sua senha"
+                                autocomplete="current-password"
+                                required
+                                minlength="6"
+                            >
+                            <button
+                                id="password-toggle"
+                                type="button"
+                                class="password-toggle"
+                                aria-label="Mostrar senha"
+                                title="Mostrar senha"
+                            >
+                                <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 5c-5 0-9.27 3.11-11 7 1.73 3.89 6 7 11 7s9.27-3.11 11-7c-1.73-3.89-6-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />
+                                </svg>
+                                <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M2.1 3.51 3.51 2.1l18.39 18.39-1.41 1.41-3.2-3.2A11.9 11.9 0 0 1 12 19c-5 0-9.27-3.11-11-7a12.3 12.3 0 0 1 4.27-5.07L2.1 3.51zM12 7c5 0 9.27 3.11 11 7a12.3 12.3 0 0 1-3.02 4.13l-3.1-3.1A4.98 4.98 0 0 0 12 7c-.35 0-.69.04-1.02.11L8.47 4.6C9.56 4.23 10.76 4 12 4c5 0 9.27 3.11 11 7a12.3 12.3 0 0 1-2.2 3.4l-2.3-2.3A4.98 4.98 0 0 0 20 12c0-3.89-4.27-7-11-7z" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="login-row">
+                        <label class="remember-check" for="remember-input">
+                            <input id="remember-input" type="checkbox" checked>
+                            <span>Continuar conectado</span>
+                        </label>
+
+                        <button id="forgot-btn" type="button" class="link-button">
+                            Esqueci minha senha
+                        </button>
+                    </div>
+
+                    <button id="submit-btn" type="submit" class="btn-submit">
+                        <span class="btn-label">Entrar</span>
+                    </button>
+                </form>
+
+                <!-- Formulário de recuperação (oculto por padrão) -->
+                <form id="recovery-form" class="login-form" novalidate hidden>
+                    <div class="login-field">
+                        <label class="login-label" for="recovery-email">E-mail cadastrado</label>
+                        <div class="login-input-wrap">
+                            <input
+                                id="recovery-email"
+                                name="email"
+                                type="email"
+                                class="login-input"
+                                placeholder="voce@email.com"
+                                autocomplete="email"
+                                inputmode="email"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <button id="recovery-submit" type="submit" class="btn-submit">
+                        <span class="btn-label">Enviar link de recuperação</span>
+                    </button>
+
+                    <button id="recovery-cancel" type="button" class="link-button" style="align-self:center;">
+                        Voltar para o login
+                    </button>
+                </form>
+
+                <!-- Formulário de nova senha (chegou pelo e-mail de recuperação) -->
+                <form id="new-password-form" class="login-form" novalidate hidden>
+                    <div class="login-field">
+                        <label class="login-label" for="new-password-input">Nova senha</label>
+                        <div class="login-input-wrap">
+                            <input
+                                id="new-password-input"
+                                name="password"
+                                type="password"
+                                class="login-input has-toggle"
+                                placeholder="Mínimo de 6 caracteres"
+                                autocomplete="new-password"
+                                required
+                                minlength="6"
+                            >
+                            <button
+                                id="new-password-toggle"
+                                type="button"
+                                class="password-toggle"
+                                aria-label="Mostrar senha"
+                                title="Mostrar senha"
+                            >
+                                <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 5c-5 0-9.27 3.11-11 7 1.73 3.89 6 7 11 7s9.27-3.11 11-7c-1.73-3.89-6-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />
+                                </svg>
+                                <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M2.1 3.51 3.51 2.1l18.39 18.39-1.41 1.41-3.2-3.2A11.9 11.9 0 0 1 12 19c-5 0-9.27-3.11-11-7a12.3 12.3 0 0 1 4.27-5.07L2.1 3.51zM12 7c5 0 9.27 3.11 11 7a12.3 12.3 0 0 1-3.02 4.13l-3.1-3.1A4.98 4.98 0 0 0 12 7c-.35 0-.69.04-1.02.11L8.47 4.6C9.56 4.23 10.76 4 12 4c5 0 9.27 3.11 11 7a12.3 12.3 0 0 1-2.2 3.4l-2.3-2.3A4.98 4.98 0 0 0 20 12c0-3.89-4.27-7-11-7z" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button id="new-password-submit" type="submit" class="btn-submit">
+                        <span class="btn-label">Salvar nova senha</span>
+                    </button>
+                </form>
+            </section>
+
+            <footer class="login-footer">
+                <p>
+                    <a href="../index.html">← Voltar para o site</a>
+                </p>
+                <p class="footer-love">Feito com amor para a minha Rosa Azul ❤️</p>
+            </footer>
+        </div>
+    </main>
+
+    <!-- Supabase JS Client (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script type="module" src="../JS/login.js?v=8"></script>
+</body>
+</html>

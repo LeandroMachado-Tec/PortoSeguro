@@ -421,19 +421,37 @@
     }
 }
 
-/* ---------- Modo escuro ---------- */
+/* ==========================================================
+   MODO ESCURO (ajustes de hover/estado)
+   Vale quando o tema efetivo é escuro (o JS/theme.js escreve sempre
+   data-theme="claro"|"escuro").
+   ========================================================== */
 
+html[data-theme="escuro"] .back-btn:hover {
+    border-color: #746661;
+    background: #282321;
+}
+
+html[data-theme="escuro"] .sobre-card:hover {
+    border-color: #746661;
+}
+
+html[data-theme="escuro"] .sobre-scene {
+    border-color: #403a37;
+}
+
+/* Sem JavaScript (sem data-theme): segue a preferência do sistema */
 @media (prefers-color-scheme: dark) {
-    .back-btn:hover {
+    html:not([data-theme]) .back-btn:hover {
         border-color: #746661;
         background: #282321;
     }
 
-    .sobre-card:hover {
+    html:not([data-theme]) .sobre-card:hover {
         border-color: #746661;
     }
 
-    .sobre-scene {
+    html:not([data-theme]) .sobre-scene {
         border-color: #403a37;
     }
 }

@@ -312,43 +312,94 @@
     }
 }
 
-/* Dark mode */
+/* ==========================================================
+   MODO ESCURO (ajustes de hover/estado)
+   ==========================================================
+   Vale quando o tema efetivo é escuro. O JS/theme.js escreve sempre
+   data-theme="claro"|"escuro", então "escolher claro" num celular no
+   modo escuro NÃO deixa estados escuros vazando no visual.
+   ========================================================== */
+
+html[data-theme="escuro"] .back-btn:hover {
+    border-color: #746661;
+    background: #282321;
+}
+
+html[data-theme="escuro"] .history-unmark-btn:hover {
+    background: #282321;
+    border-color: #746661;
+    transform: translateY(-1px);
+}
+
+html[data-theme="escuro"] .history-unmark-btn:active {
+    background: #312c2a;
+    transform: translateY(0);
+}
+
+html[data-theme="escuro"] .history-pending-remove-btn:hover {
+    background: var(--bg);
+    border-color: #746661;
+    color: var(--text);
+    transform: translateY(-1px);
+}
+
+html[data-theme="escuro"] .history-pending-remove-btn:active {
+    transform: translateY(0);
+}
+
+html[data-theme="escuro"] .history-pending-mark-btn {
+    border: 2px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    box-shadow: 0 4px 14px rgba(197, 109, 124, 0.2);
+}
+
+html[data-theme="escuro"] .history-pending-mark-btn:hover {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(197, 109, 124, 0.35);
+}
+
+html[data-theme="escuro"] .history-pending-mark-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(197, 109, 124, 0.2);
+}
+
+/* Sem JavaScript (sem data-theme): segue a preferência do sistema */
 @media (prefers-color-scheme: dark) {
-    .back-btn:hover {
+    html:not([data-theme]) .back-btn:hover {
         border-color: #746661;
         background: #282321;
     }
 
-    .history-unmark-btn:hover {
+    html:not([data-theme]) .history-unmark-btn:hover {
         background: #282321;
         border-color: #746661;
         transform: translateY(-1px);
     }
 
-    .history-unmark-btn:active {
+    html:not([data-theme]) .history-unmark-btn:active {
         background: #312c2a;
         transform: translateY(0);
     }
 
-    .history-pending-remove-btn:hover {
+    html:not([data-theme]) .history-pending-remove-btn:hover {
         background: var(--bg);
         border-color: #746661;
         color: var(--text);
         transform: translateY(-1px);
     }
 
-    .history-pending-remove-btn:active {
-        transform: translateY(0);
-    }
-
-    .history-pending-mark-btn {
+    html:not([data-theme]) .history-pending-mark-btn {
         border: 2px solid var(--accent);
         background: var(--accent-soft);
         color: var(--accent-dark);
         box-shadow: 0 4px 14px rgba(197, 109, 124, 0.2);
     }
 
-    .history-pending-mark-btn:hover {
+    html:not([data-theme]) .history-pending-mark-btn:hover {
         background: var(--accent);
         color: #ffffff;
         border-color: var(--accent-dark);
@@ -356,7 +407,7 @@
         box-shadow: 0 6px 20px rgba(197, 109, 124, 0.35);
     }
 
-    .history-pending-mark-btn:active {
+    html:not([data-theme]) .history-pending-mark-btn:active {
         transform: translateY(0);
         box-shadow: 0 2px 8px rgba(197, 109, 124, 0.2);
     }

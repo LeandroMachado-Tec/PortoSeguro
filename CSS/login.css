@@ -418,13 +418,14 @@ html[data-theme="escuro"] .login-message.success {
     background: rgba(46, 125, 50, 0.18);
 }
 
+/* Sem JavaScript (sem data-theme): segue a preferência do sistema */
 @media (prefers-color-scheme: dark) {
-    html:not([data-theme="claro"]) .login-message.error {
+    html:not([data-theme]) .login-message.error {
         color: #ff8a80;
         background: rgba(192, 57, 43, 0.16);
     }
 
-    html:not([data-theme="claro"]) .login-message.success {
+    html:not([data-theme]) .login-message.success {
         color: #81c784;
         background: rgba(46, 125, 50, 0.18);
     }

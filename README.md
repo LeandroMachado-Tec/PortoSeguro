@@ -1,0 +1,498 @@
+<div align="center">
+
+# 🌹 Porto Seguro
+
+**Um site especial para guardar nossos momentos, poemas e memórias.**
+
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-online-8d3544?style=flat-square)](https://leandromachado-tec.github.io/PortoSeguro/)
+[![Licença](https://img.shields.io/badge/Licença-MIT-c56d7c?style=flat-square)](LICENSE)
+[![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white)](https://developer.mozilla.org/pt-BR/docs/Web/HTML)
+[![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)](https://developer.mozilla.org/pt-BR/docs/Web/CSS)
+[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](https://developer.mozilla.org/pt-BR/docs/Web/JavaScript)
+
+</div>
+
+---
+
+## 📑 Sumário
+
+- [✨ O que tem no site](#o-que-tem-no-site)
+- [🚀 Deploy no GitHub Pages](#deploy-no-github-pages)
+- [☁️ Integração com o Supabase](#integração-com-o-supabase)
+- [🔐 Entrar e sair](#entrar-e-sair)
+- [🌗 Tema claro e escuro](#tema-claro-e-escuro)
+- [⚡ Performance](#performance)
+- [🔘 A marca "R + PP"](#a-marca-r--pp)
+- [🔧 Camada de dados](#camada-de-dados)
+- [🛡️ Segurança](#segurança)
+- [🚧 Whitelist de acesso](#whitelist-de-acesso)
+- [📁 Estrutura do projeto](#estrutura-do-projeto)
+- [🧪 Rodando localmente](#rodando-localmente)
+- [📝 Licença](#licença)
+
+---
+
+<a id="o-que-tem-no-site"></a>
+
+## ✨ O que tem no site
+
+| Página | O que é |
+|--------|---------|
+| 🏠 **Início** (`index.html`) | Sorteio de um "encontro" (romântico, comida, passeio ou música), menu, foto de perfil e login |
+| 💌 **Poemas** (`UTILS/Poemas.html`) | Galáxia animada com os poemas e as frases finais — tema claro e escuro |
+| 📜 **Histórico** (`UTILS/historico.html`) | Encontros já marcados e a lista de pendentes, por usuário |
+| 💭 **Sobre** (`UTILS/Sobre.html`) | A história do projeto |
+| 🔑 **Login** (`UTILS/Login.html`) | Entrar com Google (OAuth) ou e-mail e senha |
+
+Recursos em destaque:
+
+- ✅ **Sem build**: HTML, CSS e JavaScript puros — é só publicar
+- 🌗 **Tema claro/escuro/automático** aplicado em todas as páginas, sem "flash"
+- 🔐 **Whitelist de e-mails** com bloqueio real no banco (RLS + trigger)
+- ⚡ **Carregamento instantâneo** na página de Poemas (cache local + revalidação em segundo plano)
+- 🛡️ **CSP restrita**, SRI no CDN, escape de HTML e validação de upload
+- 📱 **Responsivo**, testado em desktop e celular, com acessibilidade 100/100
+
+---
+
+<a id="deploy-no-github-pages"></a>
+
+## 🚀 Deploy no GitHub Pages
+
+O site é **100% estático** e roda direto no GitHub Pages.
+
+1. Faça push para a branch `main`
+2. Em **Settings → Pages**, escolha *Deploy from a branch* → `main` → `/ (root)`
+3. Acesse em: <https://leandromachado-tec.github.io/PortoSeguro/>
+
+> 💡 **Cache-busting:** todos os assets e imports internos dos módulos usam `?v=N`
+> (hoje `?v=14`). Ao alterar um CSS/JS, **aumente o número** em todos os HTMLs e
+> nos imports para forçar a recarga nos navegadores.
+
+---
+
+<a id="integração-com-o-supabase"></a>
+
+## ☁️ Integração com o Supabase
+
+O projeto usa o Supabase para:
+
+| Recurso | Onde fica |
+|---------|-----------|
+| 📦 **Dados** (encontros e poemas) | Tabelas `encontros` e `poemas` (leitura pública) |
+| 🗂️ **Estado do usuário** (histórico e pendentes) | Tabelas `historico` e `pendentes`, por `user_id` |
+| 🖼️ **Foto de perfil** | Bucket `profile-photos` + tabela `perfil` |
+| 🔑 **Autenticação** | Google (OAuth) e e-mail/senha |
+
+### 1️⃣ Criar o projeto
+
+1. Acesse <https://supabase.com> e crie um projeto
+2. Anote a **Project URL** e a **anon public key** (Settings → API)
+
+### 2️⃣ Executar os SQLs
+
+No **SQL Editor** do painel, execute **na ordem**:
+
+| Ordem | Arquivo | O que faz |
+|-------|---------|-----------|
+| 1º | [`supabase/whitelist.sql`](supabase/whitelist.sql) | Tabela `allowed_users`, função `is_email_allowed()`, RLS, seed dos e-mails, policies restritivas e trigger em `auth.users` |
+| 2º | [`supabase/hardening.sql`](supabase/hardening.sql) | `GRANT`s por role, bucket `profile-photos`, policies de posse no Storage e policies restritivas de `user_id` |
+| — | [`supabase/VERIFICACAO.sql`](supabase/VERIFICACAO.sql) | Auditoria **read-only**: confere tabelas, policies, bucket, triggers e a whitelist |
+
+> ⚠️ **No `whitelist.sql`, o seed dos e-mails vem ANTES do trigger.** Se inverter,
+> o trigger bloqueia o próprio seed e ninguém entra.
+> Troque os e-mails de exemplo pelos reais no bloco de seed (passo 5 do SQL).
+
+### 3️⃣ Storage (foto de perfil)
+
+O `hardening.sql` já cria o bucket `profile-photos` (público, 5 MB, só imagens).
+Para conferir manualmente: **Storage → Buckets → profile-photos**.
+
+Policies esperadas (4, todas com checagem de posse):
+
+| Política | Operação | Regra |
+|----------|----------|-------|
+| `fotos_perfil_select` | SELECT | `true` (bucket público) |
+| `fotos_perfil_insert` | INSERT | `auth.uid() = (storage.foldername(name))[1]::uuid` |
+| `fotos_perfil_update` | UPDATE | idem (com `WITH CHECK`) |
+| `fotos_perfil_delete` | DELETE | idem |
+
+### 4️⃣ Login com Google
+
+1. **Authentication → Providers → Google**
+2. Ative *Enable Google provider*
+3. Cadastre o Client ID e o Secret do Google Cloud Console
+4. Em **Redirect URLs**, adicione `https://SEU_PROJECT_REF.supabase.co/auth/v1/callback`
+5. No Google Cloud Console, adicione a URL do site em *Authorized JavaScript origins*
+
+### 5️⃣ Login com e-mail e senha
+
+1. **Authentication → Providers → Email** → ative *Enable Email provider*
+2. Em **Redirect URLs**, adicione a URL do site:
+   - `https://leandromachado-tec.github.io/PortoSeguro/UTILS/Login.html`
+   - `http://localhost:8000/UTILS/Login.html` (desenvolvimento)
+3. (Opcional) Desative *Confirm email* para criar contas sem confirmar
+
+> O botão **"Entrar com Google"** funciona mesmo sem o provider de e-mail ativado.
+> O link **"Esqueci minha senha"** manda um e-mail de recuperação que volta para
+> a própria tela de login.
+
+### 6️⃣ Configurar o front-end
+
+Edite [`JS/supabase-config.js`](JS/supabase-config.js):
+
+```javascript
+export const SUPABASE_CONFIG = {
+    url: 'https://SEU_PROJECT_REF.supabase.co',
+    anonKey: 'SUA_ANON_KEY_AQUI',
+    storageBucket: 'profile-photos',
+    whitelist: {
+        habilitada: true,
+        tabela: 'allowed_users',
+        emailsEmergencia: [],   // liberação local temporária
+        mensagem: 'Acesso não autorizado: este e-mail não está na lista de permitidos.'
+    }
+};
+```
+
+### 7️⃣ Atualizar a CSP nos HTMLs
+
+Nos 5 arquivos HTML, ajuste a meta tag `Content-Security-Policy`:
+
+```html
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https://SEU_PROJECT_REF.supabase.co; connect-src 'self' https://SEU_PROJECT_REF.supabase.co wss://SEU_PROJECT_REF.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+```
+
+Substitua `SEU_PROJECT_REF` pelo reference do seu projeto (ex.: `abcdefghijklmnop`).
+
+> ⚠️ Sem `unsafe-inline`: por isso **não existe `style=""` inline** no código —
+> os estilos vêm do CSS ou são aplicados via CSSOM.
+
+---
+
+<a id="entrar-e-sair"></a>
+
+## 🔐 Entrar e sair
+
+O menu principal alterna sozinho conforme a sessão do Supabase:
+
+| Estado | Item exibido | Comportamento |
+|--------|--------------|---------------|
+| Deslogado | **🔑 Entrar** | Abre `UTILS/Login.html` (Google ou e-mail/senha) |
+| Logado | **🚪 Sair** | Encerra a sessão (`signOut`) e volta a mostrar "Entrar" |
+
+Quando logado, aparece também uma faixa com o nome/e-mail do usuário logo acima
+do rodapé do menu (`#user-info`).
+
+| Arquivo | Responsabilidade |
+|---------|------------------|
+| `JS/script.js` | `atualizarUIAuth()` (mostra/oculta os itens) e `handleLogout()` |
+| `JS/data.js` | `obterUsuario()` (leitura local, sem travar a página) e `fazerLogout()` |
+| `CSS/style.css` | `.menu-item[hidden]` (o atributo `hidden` vence o `display: flex`) |
+
+---
+
+<a id="tema-claro-e-escuro"></a>
+
+## 🌗 Tema claro e escuro
+
+Três modos, controlados pelo botão ☀️/🌙 no topo:
+
+| Modo | Comportamento |
+|------|---------------|
+| `auto` (padrão) | Segue a preferência do sistema operacional |
+| `claro` | Força o tema claro |
+| `escuro` | Força o tema escuro |
+
+A escolha fica no `localStorage` (chave `porto-tema`) e vale para **todas** as
+páginas, sem "flash" de tema incorreto ao carregar.
+
+| Camada | Detalhe |
+|--------|---------|
+| `JS/theme.js` | Script clássico no `<head>`: aplica o tema **antes** da renderização |
+| `CSS/style.css` | Tokens claros e escuros **explícitos** (sem depender de `light-dark()`, que não existe em Android WebView antigo nem no Safari < 17.5) |
+| `data-theme` | O JS escreve **sempre** o tema **efetivo** (`claro`/`escuro`); `data-theme-mode` guarda a escolha do usuário |
+| `CSS/Poemas.css` | A página de Poemas tem identidade própria ("galáxia"): no claro vira uma versão diurna (céu lavanda + cards de vidro) |
+
+Correções que já estão no código:
+
+- **Ícone do sol redesenhado** — o path antigo desenhava os raios como arcos preenchidos e eles apareciam como manchas irregulares. Agora sol e lua são **em traço**, com o mesmo peso visual.
+- O ícone mostra sempre a **próxima ação** (no claro, a lua; no escuro, o sol) e o `aria-label` acompanha o estado.
+- Escolher "claro" com o celular no modo escuro **funciona igual** em qualquer navegador.
+
+---
+
+<a id="performance"></a>
+
+## ⚡ Performance
+
+A página de Poemas tinha dois gargalos **separados** — e só ela sofria com os
+dois (as outras não têm a galáxia animada).
+
+### 1️⃣ Abertura lenta (esperava a rede)
+
+- Os poemas só eram buscados **depois** da checagem de sessão/whitelist
+  (2 idas ao Supabase em sequência) e a consulta ao banco levava ~1 s em 4G.
+- O SDK `supabase-js` (~120 KB) vinha do CDN **sem `defer`**, bloqueando a
+  renderização da página inteira até o download terminar.
+
+**Como foi resolvido**
+
+| Mudança | Efeito |
+|---------|--------|
+| `listarPoemas()` virou *stale-while-revalidate*: devolve na hora o cache do `localStorage` (ou o `JSON/Poemas.json`, 3 KB) e revalida com o Supabase **em segundo plano** (`aoMudarPoemas()` atualiza a tela se mudar) | Poems na tela em ~290 ms, sem esperar a rede |
+| `JS/Poemas.js` carrega os poemas **em paralelo** com a whitelist (os poemas são públicos; a proteção dos dados pessoais fica no RLS) | Elimina o round-trip encadeado |
+| `defer` no script do CDN nas 5 páginas | HTML/CSS aparece na hora |
+
+### 2️⃣ Rolagem travada (custo de GPU)
+
+| Antes | Custo |
+|-------|-------|
+| `filter: blur(62px)` em 3 nebulosas de até **72vmax** (≈ 840 px num celular) | Repintava a tela inteira a cada quadro |
+| `mix-blend-mode: screen` nessas nebulosas | Desabilita o isolamento de camadas |
+| `backdrop-filter: blur(16px)` no painel e `blur(14px)` em **cada card**, por cima de um fundo animado | O backdrop era recalculado a cada quadro |
+| Animação com `scale()` | Obrigava a re-rasterizar o desfoque inteiro |
+
+**Como foi resolvido**
+
+- Desfoques, `mix-blend-mode` e `backdrop-filter` removidos — o visual continua
+  o mesmo, só que sem o custo (os gradientes já são suaves sozinhos)
+- Animação só com `translate` (amortecida pelo compositor) + `will-change` nas
+  camadas animadas
+- `content-visibility: auto` nos cards → cartas fora da tela não são desenhadas
+
+### 📊 Resultado medido
+
+| Métrica | Antes | Depois |
+|---------|-------|--------|
+| FCP | 192 ms | **44 ms** |
+| Poemas na tela | ~1.200 ms | **~290 ms** (1ª visita) / **~85 ms** (2ª visita) |
+| Long tasks | — | **0** |
+| Lighthouse (5 páginas) | 100 / 100 / 100 | **100 / 100 / 100** |
+
+---
+
+<a id="a-marca-r--pp"></a>
+
+## 🔘 A marca "R + PP"
+
+O círculo vermelho com **R + PP** (canto superior esquerdo) é **idêntico** em
+todas as páginas: index, histórico, poemas, sobre e login.
+
+| Recurso | Detalhe |
+|---------|---------|
+| Visual | 47×47 px, fonte Georgia 13 px itálico, borda arredondada, tokens `--brand-mark-bg` / `--brand-mark-fg` |
+| Foto de perfil | Quando existe uma foto salva (Supabase ou `localStorage.profilePhoto`), ela substitui o texto "R + PP" em **todas** as telas |
+| Sincronização | Alterar a foto em uma aba atualiza as outras em tempo real (evento `storage`) |
+
+| Arquivo | Responsabilidade |
+|---------|------------------|
+| `JS/brand.js` | `aplicarFotoPerfilNaMarca()`, `restaurarMarcaPadrao()`, `carregarMarcaComFoto()` e `observarMarcaCompartilhada()` |
+| Todas as páginas | Chamam `carregarMarcaComFoto()` ao iniciar |
+| `CSS/style.css` | Tokens da marca (independentes do tema visual de cada página) |
+
+---
+
+<a id="camada-de-dados"></a>
+
+## 🔧 Camada de dados (`JS/data.js`)
+
+`data.js` abstrai a origem dos dados:
+
+| Funcionalidade | Supabase (configurado + logado) | Fallback (localStorage / JSON) |
+|----------------|----------------------------------|--------------------------------|
+| Encontros / Poemas | PostgreSQL (público) | `JSON/encontros.json`, `JSON/Poemas.json` |
+| Histórico | Tabela `historico` (por `user_id`) | `localStorage.historicoEncontros` |
+| Pendentes | Tabela `pendentes` (por `user_id`) | `localStorage.pendentesEncontros` |
+| Foto de perfil | Supabase Storage + tabela `perfil` | `localStorage.profilePhoto` (data URL) |
+| Auth | Supabase Auth (Google + e-mail/senha) | Não disponível |
+
+**Migração automática** — ao fazer login, os dados do `localStorage` são migrados
+para o Supabase.
+
+**Fallback visível** — se o app estiver logado, mas o Supabase recusar a gravação
+(ex.: privilégio ou RLS), o site **avisa na tela**:
+
+> ⚠️ Salvo só neste navegador (não foi possível gravar no Supabase)
+
+Assim nenhum dado se perde silenciosamente: o aviso aparece em vez de um
+`console.warn`.
+
+---
+
+<a id="segurança"></a>
+
+## 🛡️ Segurança
+
+### 🔒 No banco (a barreira real — o front-end pode ser contornado)
+
+| Proteção | Onde | Efeito |
+|----------|------|--------|
+| RLS em todas as tabelas | `historico`, `pendentes`, `perfil` | O usuário só vê/gerencia as próprias linhas (`user_id = auth.uid()`) |
+| `GRANT`s por role | `anon` / `authenticated` | `anon` só lê `encontros`/`poemas`; `authenticated` tem DML nas tabelas pessoais — a **RLS** é quem filtra as linhas |
+| Policy `RESTRICTIVE` de posse | `historico`, `pendentes`, `perfil` | Defense in depth: mesmo que uma policy permissiva frouxa surja, ninguém toca em dados alheios |
+| Policy `RESTRICTIVE` da whitelist | `historico`, `pendentes`, `perfil` | E-mail fora da lista não lê nem grava nada |
+| Trigger `BEFORE INSERT` | `auth.users` | Recusa a criação de contas fora da whitelist (inclusive Google OAuth no 1º login) |
+| Tabela `allowed_users` | RLS + `revoke` | Leitura só da própria linha; escrita só via `service_role` |
+| Bucket `profile-photos` | `storage.objects` | Limite de 5 MB, só imagens **no servidor**; escrita só na pasta do próprio `uid` |
+
+SQLs: [`whitelist.sql`](supabase/whitelist.sql) (whitelist) e
+[`hardening.sql`](supabase/hardening.sql) (grants + bucket + posse).
+Diagnóstico: [`VERIFICACAO.sql`](supabase/VERIFICACAO.sql).
+
+### 🛡️ No front-end (camada de UX — não é a segurança real)
+
+| Recurso | Detalhe |
+|---------|---------|
+| `JS/auth-guard.js` | Valida a whitelist após o OAuth e em todas as páginas protegidas; sessão não autorizada → `signOut()` + redirect + aviso |
+| `JS/security.js` | Anti-clickjacking: a página se recusa a ficar dentro de `<iframe>` (`frame-ancestors` via `<meta>` é ignorado pelo navegador) |
+| CSP restrita | `script-src 'self' https://cdn.jsdelivr.net` (sem `unsafe-inline`), `style-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` |
+| SRI no CDN | `supabase-js@2.120.0` fixado com `integrity="sha256-..."` + `crossorigin="anonymous"` + `referrerpolicy="no-referrer"` |
+| `escapeHtml()` | Todo dado do usuário renderizado com escape (histórico, poemas, cards) |
+| `sanitizarUrlExterno()` | Links externos passam por allowlist de esquema (`http`/`https`); `javascript:`, `data:`, `file:` viram `#` |
+| Validação de upload | Só `image/*`, até 5 MB, com MIME e tamanho conferidos no cliente **e** no Storage |
+| `rel="noopener noreferrer"` | Links com `target="_blank"` não dão acesso a `window.opener` |
+| Sem `style=""` inline | Estilos vêm de CSS ou CSSOM — compatível com a CSP sem `unsafe-inline` |
+
+> ℹ️ A `anon key` é pública por projeto (é o desenho do Supabase); quem protege
+> os dados são as RLS + trigger + policies de Storage. A `service_role` **nunca**
+> aparece no front-end.
+
+---
+
+<a id="whitelist-de-acesso"></a>
+
+## 🚧 Whitelist de acesso
+
+Só os e-mails cadastrados na tabela `allowed_users` do Supabase podem entrar no
+sistema — vale para o **Google OAuth** e para o login por **e-mail/senha**.
+
+### Arquitetura (3 camadas de proteção)
+
+| Camada | Onde | O que faz |
+|--------|------|-----------|
+| 1. UX | `JS/auth-guard.js` | Valida o e-mail logo após o OAuth retornar; se não estiver autorizado, chama `signOut()`, redireciona para `UTILS/Login.html?erro=acesso_negado` e mostra "Acesso não autorizado / E-mail não permitido" |
+| 2. **Segurança real** | RLS no banco | Policy `AS RESTRICTIVE` em `historico`, `pendentes` e `perfil`: é combinada com **AND** nas policies existentes, então uma sessão fora da whitelist não lê nem grava nada (as policies originais são preservadas) |
+| 3. Prevenção | Trigger em `auth.users` | `BEFORE INSERT` recusa a criação de contas fora da lista — corta o problema na raiz (o Google cria o usuário no 1º login) |
+
+Além disso, `JS/data.js` só usa o Supabase para usuários autorizados
+(`usuarioComAcesso()`); caso contrário cai no fallback local (`localStorage`).
+
+### Como ativar
+
+1. Abra o SQL Editor: <https://supabase.com/dashboard/project/tahnsujhnsephjulkauy/sql>
+2. Execute `supabase/whitelist.sql` (ou `supabase/hardening.sql` em seguida)
+3. **Troque os e-mails de exemplo pelos reais** no bloco de seed (passo 5 do SQL).
+   Inclua as contas `@gmail.com` específicas que devem ter acesso.
+4. Rode o seed **antes** do trigger, senão ninguém consegue entrar.
+
+> ⚠️ Enquanto a tabela `allowed_users` não existir, o front-end falha **fechado**
+> (ninguém entra) e mostra um aviso no console. Para uma liberação temporária,
+> use `SUPABASE_CONFIG.whitelist.emailsEmergencia` em `JS/supabase-config.js`.
+
+### Configuração no front-end
+
+```javascript
+whitelist: {
+    habilitada: true,          // liga/desliga a checagem no cliente
+    tabela: 'allowed_users',    // tabela com os e-mails autorizados
+    emailsEmergencia: [],       // liberação local (só enquanto a tabela não existir)
+    mensagem: 'Acesso não autorizado: este e-mail não está na lista de permitidos.'
+}
+```
+
+### Nota sobre o trigger
+
+O trigger só age em **INSERTS**. Usuários que já existiam em `auth.users`
+continuam existindo, mas ficam sem acesso aos dados (camada 2) e são deslogados
+pelo front-end (camada 1). Para remover um acesso:
+
+```sql
+update public.allowed_users set ativo = false where email = 'email@exemplo.com';
+```
+
+---
+
+<a id="estrutura-do-projeto"></a>
+
+## 📁 Estrutura do projeto
+
+```text
+PortoSeguro/
+├── index.html              # Página principal
+├── CSS/
+│   ├── style.css           # Estilos base (+ tokens claro/escuro)
+│   ├── historico.css       # Estilos do histórico
+│   ├── Poemas.css          # Estilos dos poemas (galáxia)
+│   ├── Sobre.css           # Estilos da página sobre
+│   └── login.css           # Estilos da tela de login
+├── JS/
+│   ├── script.js           # Lógica principal (sorteio, menu, foto)
+│   ├── historico.js        # Lógica do histórico/pendentes
+│   ├── Poemas.js           # Lógica dos poemas
+│   ├── login.js            # Lógica da tela de login (Supabase Auth)
+│   ├── sobre.js            # Lógica da página sobre
+│   ├── theme.js            # Gerenciador de tema claro/escuro
+│   ├── brand.js            # Marca "R + PP" compartilhada + foto de perfil
+│   ├── auth-guard.js       # Whitelist de e-mails (valida o acesso)
+│   ├── security.js         # Anti-clickjacking (frame-buster)
+│   ├── supabase-config.js  # Configuração do Supabase
+│   └── data.js             # Camada de abstração de dados
+├── JSON/
+│   ├── encontros.json      # 45 encontros locais (fallback)
+│   └── Poemas.json         # Poemas locais (fallback instantâneo)
+├── supabase/
+│   ├── whitelist.sql       # SQL da whitelist (tabela, RLS, trigger)
+│   ├── hardening.sql       # Grants + bucket de fotos + policies de posse
+│   └── VERIFICACAO.sql     # Query read-only de auditoria das policies
+├── UTILS/
+│   ├── Login.html          # Tela de login (Google + E-mail/Senha)
+│   ├── historico.html      # Página de histórico/pendentes
+│   ├── Poemas.html         # Página de poemas
+│   └── Sobre.html          # Página sobre
+├── .gitignore              # Exclui .venv, node_modules, logs, .env
+├── README.md               # Este arquivo
+└── LICENSE
+```
+
+---
+
+<a id="rodando-localmente"></a>
+
+## 🧪 Rodando localmente
+
+Como usa ES Modules (`type="module"`), precisa de um servidor HTTP local:
+
+```bash
+# Python 3
+python -m http.server 8000
+
+# Node.js
+npx serve .
+
+# PHP
+php -S localhost:8000
+```
+
+Depois acesse <http://localhost:8000>.
+
+> ⚠️ Abrir o `index.html` direto com `file://` **não funciona** (os módulos são
+> bloqueados pelo navegador).
+
+---
+
+<a id="licença"></a>
+
+## 📝 Licença
+
+[MIT](LICENSE) — veja o arquivo `LICENSE`.
+
+---
+
+<div align="center">
+
+Feito com amor para a minha Rosa Azul ❤️
+**— PP**
+
+</div>

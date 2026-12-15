@@ -2,9 +2,9 @@
    POEMAS - LÓGICA (Supabase + localStorage fallback)
    ========================================================== */
 
-import { listarPoemas } from './data.js?v=11';
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=11';
-import { validarSessaoAtual } from './auth-guard.js?v=11';
+import { listarPoemas, aoMudarPoemas } from './data.js?v=14';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=14';
+import { validarSessaoAtual } from './auth-guard.js?v=14';
 
 const LINHAS_POR_ESTROFE = 4;
 const ESTROFES_VISIVEIS = 2;
@@ -21,15 +21,25 @@ const contadorPoemas = document.getElementById("poemas-contador");
 carregarMarcaComFoto();
 observarMarcaCompartilhada();
 
+/* Os poemas são dados públicos (o `anon` pode ler a tabela) e a proteção
+   dos dados pessoais (histórico, pendentes, perfil) fica no RLS do banco.
+   Por isso os poemas são carregados IMEDIATAMENTE, em paralelo com a
+   checagem da whitelist - antes, a página esperava uma ida ao Supabase
+   (centenas de ms em 4G) antes de mostrar qualquer poema. */
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", carregarPoemas);
+} else {
+    carregarPoemas();
+}
+
+// Quando a versão mais nova chega do servidor, a tela se atualiza sozinha
+aoMudarPoemas((poemas) => renderizarPoemas(poemas));
+
 // SEGURANÇA: encerra sessões fora da whitelist de e-mails
 validarSessaoAtual({ redirecionarPara: "Login.html" }).then((acesso) => {
+    // Se o acesso for negado, validarSessaoAtual já encerrou a sessão
+    // e redirecionou para a tela de login.
     if (!acesso.ok) return;
-
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", carregarPoemas);
-    } else {
-        carregarPoemas();
-    }
 });
 
 listaPoemas.addEventListener("click", tratarCliquePoema);

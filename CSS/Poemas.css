@@ -7,10 +7,13 @@
 .poemas-nota {
     padding: 18px;
     text-align: center;
-    color: #f3f4ff;
+    color: var(--poema-nota);
 }
 
-/* ---------- Paleta galáctica (sobrescreve as variáveis base) ---------- */
+/* ---------- Paleta galáctica (sobrescreve as variáveis base) ----------
+   Todas as cores da página passam por variáveis, para que o tema
+   claro/escuro funcione de verdade (o botão de tema precisa
+   responder - antes ele era um controle morto nesta página). */
 
 .poemas-body {
     --bg: #05060f;
@@ -24,9 +27,51 @@
     --accent-soft: rgba(217, 139, 255, 0.16);
     --shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
 
+    /* Botões/menus da marca (usados pelo botão de tema do style.css) */
+    --menu-btn-bg: #2b2725;
+    --menu-btn-border: #5a524e;
+    --hover-line: #746661;
+    --hover-bg: #282321;
+    --hover-bg-soft: #282321;
+
+    /* ---------- Cores próprias da página ---------- */
+    --poema-fundo: #05060f;
+    --poema-galaxia: radial-gradient(ellipse 130% 85% at 50% -12%, #1d1c52 0%, #0c0c28 46%, #05060f 100%);
+    --poema-banda: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(190, 160, 255, 0.16) 32%, rgba(255, 190, 230, 0.15) 55%, rgba(255, 255, 255, 0) 100%);
+    --poema-nebula-violeta: radial-gradient(circle at 50% 50%, rgba(126, 87, 255, 0.55), rgba(126, 87, 255, 0) 66%);
+    --poema-nebula-rosa: radial-gradient(circle at 50% 50%, rgba(255, 94, 168, 0.45), rgba(255, 94, 168, 0) 66%);
+    --poema-nebula-azul: radial-gradient(circle at 50% 50%, rgba(64, 176, 255, 0.38), rgba(64, 176, 255, 0) 68%);
+    --poema-shooting: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.95));
+    --poema-hero: linear-gradient(100deg, #ffe6f7 0%, #d9c4ff 48%, #9fe8ff 100%);
+    --poema-titulo: #f6e9ff;
+    --poema-titulo-grad: linear-gradient(100deg, #ffe0f4 0%, #d3b6ff 45%, #9fe8ff 100%);
+    --poema-texto: #e9eaff;
+    --poema-estrela: #ffd6f0;
+    --poema-card-borda: rgba(255, 255, 255, 0.14);
+    --poema-card-fundo: linear-gradient(160deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.07));
+    --poema-card-sombra: 0 16px 38px rgba(0, 0, 0, 0.38);
+    --poema-card-topo: linear-gradient(90deg, rgba(255, 214, 240, 0), rgba(217, 139, 255, 0.85), rgba(143, 216, 255, 0.75), rgba(255, 214, 240, 0));
+    --poema-frase-borda: rgba(255, 214, 240, 0.3);
+    --poema-frase-fundo: linear-gradient(100deg, rgba(255, 214, 240, 0.17), rgba(185, 167, 255, 0.1));
+    --poema-frase-barra: linear-gradient(180deg, #ffd6f0, #b45cff);
+    --poema-frase-rotulo: #ffc9ec;
+    --poema-frase-texto: #fff0fa;
+    --poema-toggle-borda: rgba(217, 139, 255, 0.35);
+    --poema-toggle-fundo: linear-gradient(100deg, rgba(217, 139, 255, 0.18), rgba(143, 216, 255, 0.12));
+    --poema-toggle-fg: #f0d9ff;
+    --poema-label-fundo: rgba(217, 139, 255, 0.18);
+    --poema-label-fg: #f0d9ff;
+    --poema-back-fundo: rgba(255, 255, 255, 0.16);
+    --poema-back-hover: rgba(255, 255, 255, 0.26);
+    --poema-back-borda-hover: rgba(217, 139, 255, 0.6);
+    --poema-painel-fundo: rgba(255, 255, 255, 0.09);
+    --poema-rodape-borda: rgba(255, 255, 255, 0.18);
+    --poema-rodape-forte: #ffc9ec;
+    --poema-nota: #f3f4ff;
+
     min-height: 100vh;
     overflow-x: hidden;
-    background: #05060f;
+    background: var(--poema-fundo);
     color: var(--text);
 }
 
@@ -38,8 +83,7 @@
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
-    background:
-        radial-gradient(ellipse 130% 85% at 50% -12%, #1d1c52 0%, #0c0c28 46%, #05060f 100%);
+    background: var(--poema-galaxia);
 }
 
 .galaxy__banda {
@@ -49,22 +93,20 @@
     width: 150%;
     height: 44%;
     transform: translateY(-50%) rotate(-18deg);
-    background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0) 0%,
-        rgba(190, 160, 255, 0.16) 32%,
-        rgba(255, 190, 230, 0.15) 55%,
-        rgba(255, 255, 255, 0) 100%
-    );
-    filter: blur(30px);
+    background: var(--poema-banda);
+    /* Sem desfoque: o gradiente já é suave e o blur de 30px em um
+       elemento de 150% da largura pesava no carregamento no celular. */
     opacity: 0.85;
 }
 
 .galaxy__nebula {
     position: absolute;
     border-radius: 50%;
-    filter: blur(62px);
-    mix-blend-mode: screen;
+    /* SEM filter: blur(62px): em telas de celular esse desfoque de 62px
+       sobre um elemento de 72vmax era o maior custo de renderização da
+       página (repinta a tela inteira a cada quadro da animação).
+       O gradiente radial já nasce suave - o mesmo visual, custo zero. */
+    will-change: transform;
 }
 
 .galaxy__nebula--violeta {
@@ -72,7 +114,7 @@
     left: -22vmax;
     width: 72vmax;
     height: 72vmax;
-    background: radial-gradient(circle at 50% 50%, rgba(126, 87, 255, 0.55), rgba(126, 87, 255, 0) 66%);
+    background: var(--poema-nebula-violeta);
     animation: nebula-drift 26s ease-in-out infinite alternate;
 }
 
@@ -81,7 +123,7 @@
     bottom: -24vmax;
     width: 64vmax;
     height: 64vmax;
-    background: radial-gradient(circle at 50% 50%, rgba(255, 94, 168, 0.45), rgba(255, 94, 168, 0) 66%);
+    background: var(--poema-nebula-rosa);
     animation: nebula-drift 32s ease-in-out infinite alternate-reverse;
 }
 
@@ -90,7 +132,7 @@
     right: -26vmax;
     width: 58vmax;
     height: 58vmax;
-    background: radial-gradient(circle at 50% 50%, rgba(64, 176, 255, 0.38), rgba(64, 176, 255, 0) 68%);
+    background: var(--poema-nebula-azul);
     animation: nebula-drift 38s ease-in-out infinite alternate;
 }
 
@@ -102,6 +144,9 @@
     height: 1px;
     border-radius: 50%;
     background: #ffffff;
+    /* Camada própria: a animação de "twinkle" só mexe na opacidade,
+       sem repintar as ~200 estrelas a cada quadro. */
+    will-change: opacity;
 }
 
 .galaxy__stars--far {
@@ -224,7 +269,7 @@
     width: 130px;
     height: 2px;
     border-radius: 2px;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.95));
+    background: var(--poema-shooting);
     transform: rotate(-24deg);
     opacity: 0;
     animation: shooting-star 9s ease-in-out infinite;
@@ -232,11 +277,13 @@
 
 @keyframes nebula-drift {
     0% {
-        transform: translate3d(0, 0, 0) scale(1);
+        transform: translate3d(0, 0, 0);
     }
 
     100% {
-        transform: translate3d(4vmax, 3vmax, 0) scale(1.12);
+        /* Só translação: "scale" forçava a re-rasterização do gradiente
+           (e do desfoque) a cada quadro. */
+        transform: translate3d(4vmax, 3vmax, 0);
     }
 }
 
@@ -298,7 +345,7 @@
     font-size: 30px;
     line-height: 1.18;
     text-wrap: balance;
-    background: linear-gradient(100deg, #ffe6f7 0%, #d9c4ff 48%, #9fe8ff 100%);
+    background: var(--poema-hero);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -319,19 +366,17 @@
     padding: 8px 13px;
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--poema-back-fundo);
     color: var(--text);
     font-size: 14px;
     font-weight: 600;
     text-decoration: none;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
 }
 
 .poemas-app .back-btn:hover {
-    border-color: rgba(217, 139, 255, 0.6);
-    background: rgba(255, 255, 255, 0.14);
+    border-color: var(--poema-back-borda-hover);
+    background: var(--poema-back-hover);
 }
 
 .poemas-app .back-btn:active {
@@ -344,10 +389,11 @@
     padding: 18px;
     border: 1px solid var(--line);
     border-radius: 24px;
-    background: rgba(255, 255, 255, 0.05);
+    /* SEM backdrop-filter: desfocar o fundo a cada quadro de rolagem
+       (por cima de uma galáxia animada) travava o scroll no celular.
+       O fundo translúcido sozinho mantém o visual de "vidro". */
+    background: var(--poema-painel-fundo);
     box-shadow: var(--shadow);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
 }
 
 .poemas-panel .panel-title {
@@ -358,8 +404,8 @@
 
 .poemas-panel .selected-label {
     max-width: 180px;
-    background: rgba(217, 139, 255, 0.18);
-    color: #f0d9ff;
+    background: var(--poema-label-fundo);
+    color: var(--poema-label-fg);
 }
 
 .poemas-panel .status {
@@ -377,14 +423,16 @@
 .poema-card {
     position: relative;
     padding: 22px 20px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: 1px solid var(--poema-card-borda);
     border-radius: 22px;
-    background: linear-gradient(160deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035));
-    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: var(--poema-card-fundo);
+    box-shadow: var(--poema-card-sombra);
     overflow: hidden;
     transition: transform 0.2s ease, border-color 0.2s ease;
+    /* Cartas fora da tela não são desenhadas: em listas longas o
+       navegador pula o layout/render do que está fora do viewport. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 320px;
 }
 
 .poema-card::before {
@@ -394,7 +442,7 @@
     left: 0;
     width: 100%;
     height: 2px;
-    background: linear-gradient(90deg, rgba(255, 214, 240, 0), rgba(217, 139, 255, 0.85), rgba(143, 216, 255, 0.75), rgba(255, 214, 240, 0));
+    background: var(--poema-card-topo);
 }
 
 .poema-card:hover {
@@ -405,7 +453,7 @@
 .poema-estrela {
     display: block;
     margin-bottom: 8px;
-    color: #ffd6f0;
+    color: var(--poema-estrela);
     font-size: 15px;
     line-height: 1;
     text-shadow: 0 0 12px rgba(255, 190, 240, 0.85);
@@ -421,12 +469,12 @@
     line-height: 1.22;
     letter-spacing: -0.02em;
     text-wrap: balance;
-    color: #f6e9ff;
+    color: var(--poema-titulo);
 }
 
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
     .poema-titulo {
-        background-image: linear-gradient(100deg, #ffe0f4 0%, #d3b6ff 45%, #9fe8ff 100%);
+        background-image: var(--poema-titulo-grad);
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
@@ -448,7 +496,7 @@
 
 .poema-linha {
     display: block;
-    color: #e9eaff;
+    color: var(--poema-texto);
     font-family: Georgia, "Times New Roman", serif;
     font-size: 15.5px;
     line-height: 1.62;
@@ -461,9 +509,9 @@
     position: relative;
     margin: 20px 0 0;
     padding: 15px 16px 15px 18px;
-    border: 1px solid rgba(255, 214, 240, 0.3);
+    border: 1px solid var(--poema-frase-borda);
     border-radius: 16px;
-    background: linear-gradient(100deg, rgba(255, 214, 240, 0.17), rgba(185, 167, 255, 0.1));
+    background: var(--poema-frase-fundo);
     box-shadow: inset 0 0 26px rgba(255, 214, 240, 0.08);
 }
 
@@ -475,13 +523,13 @@
     left: 0;
     width: 3px;
     border-radius: 3px;
-    background: linear-gradient(180deg, #ffd6f0, #b45cff);
+    background: var(--poema-frase-barra);
 }
 
 .poema-frase-rotulo {
     display: block;
     margin-bottom: 6px;
-    color: #ffc9ec;
+    color: var(--poema-frase-rotulo);
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.18em;
@@ -490,7 +538,7 @@
 
 .poema-frase-texto {
     display: block;
-    color: #fff0fa;
+    color: var(--poema-frase-texto);
     font-family: Georgia, "Times New Roman", serif;
     font-size: 16.5px;
     font-style: italic;
@@ -532,10 +580,10 @@
     gap: 9px;
     margin: 18px auto 0;
     padding: 9px 18px;
-    border: 1px solid rgba(217, 139, 255, 0.35);
+    border: 1px solid var(--poema-toggle-borda);
     border-radius: 999px;
-    background: linear-gradient(100deg, rgba(217, 139, 255, 0.18), rgba(143, 216, 255, 0.12));
-    color: #f0d9ff;
+    background: var(--poema-toggle-fundo);
+    color: var(--poema-toggle-fg);
     font-family: inherit;
     font-size: 13px;
     font-weight: 700;
@@ -578,7 +626,7 @@
 .poemas-footer {
     margin-top: 22px;
     padding: 16px;
-    border: 1px dashed rgba(255, 255, 255, 0.18);
+    border: 1px dashed var(--poema-rodape-borda);
     border-radius: 18px;
     color: var(--muted);
     font-size: 13px;
@@ -591,7 +639,7 @@
 }
 
 .poemas-footer strong {
-    color: #ffc9ec;
+    color: var(--poema-rodape-forte);
 }
 
 /* ---------- Responsivo ---------- */
@@ -691,4 +739,87 @@
     .poema-toggle-icone {
         transition: none;
     }
+}
+
+/* ==========================================================
+   TEMA CLARO - "galáxia diurna"
+   ==========================================================
+   A página de Poemas tem identidade visual própria, mas o botão de
+   tema precisa funcionar de verdade. No claro ela vira uma versão
+   diurna: céu lavanda, cards de vidro branco e texto escuro.
+
+   Sem isso, o botão de tema era um controle morto nesta página
+   (ele trocava o atributo data-theme, mas o visual nunca mudava).
+   ========================================================== */
+
+html[data-theme="claro"] .poemas-body {
+    --text: #2f2745;
+    --muted: #5d5578;
+    --line: rgba(124, 104, 190, 0.22);
+    --accent: #7c3aed;
+    --accent-dark: #6d28d9;
+    --accent-soft: rgba(124, 58, 237, 0.12);
+    --shadow: 0 18px 45px rgba(80, 60, 140, 0.14);
+
+    --menu-btn-bg: rgba(255, 255, 255, 0.78);
+    --menu-btn-border: rgba(124, 104, 190, 0.28);
+    --hover-line: #a996e0;
+    --hover-bg: #ffffff;
+    --hover-bg-soft: #f4f1ff;
+
+    --poema-fundo: #eceafd;
+    --poema-galaxia: radial-gradient(ellipse 130% 85% at 50% -12%, #ffffff 0%, #f2eeff 45%, #e6ebff 100%);
+    --poema-banda: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(167, 139, 250, 0.22) 32%, rgba(244, 114, 182, 0.18) 55%, rgba(255, 255, 255, 0) 100%);
+    --poema-nebula-violeta: radial-gradient(circle at 50% 50%, rgba(167, 139, 250, 0.45), rgba(167, 139, 250, 0) 66%);
+    --poema-nebula-rosa: radial-gradient(circle at 50% 50%, rgba(244, 114, 182, 0.32), rgba(244, 114, 182, 0) 66%);
+    --poema-nebula-azul: radial-gradient(circle at 50% 50%, rgba(96, 165, 250, 0.30), rgba(96, 165, 250, 0) 68%);
+    --poema-shooting: linear-gradient(90deg, rgba(124, 104, 190, 0), rgba(124, 104, 190, 0.75));
+    --poema-hero: linear-gradient(100deg, #b83280 0%, #7c3aed 48%, #0f6fb8 100%);
+    --poema-titulo: #3b2d63;
+    --poema-titulo-grad: linear-gradient(100deg, #b83280 0%, #7c3aed 45%, #0f6fb8 100%);
+    --poema-texto: #3a3352;
+    --poema-estrela: #c2298c;
+    --poema-card-borda: rgba(124, 104, 190, 0.2);
+    --poema-card-fundo: linear-gradient(160deg, rgba(255, 255, 255, 0.97), rgba(255, 255, 255, 0.84));
+    --poema-card-sombra: 0 16px 38px rgba(80, 60, 140, 0.13);
+    --poema-card-topo: linear-gradient(90deg, rgba(184, 50, 128, 0), rgba(124, 58, 237, 0.8), rgba(14, 165, 233, 0.65), rgba(184, 50, 128, 0));
+    --poema-frase-borda: rgba(184, 50, 128, 0.28);
+    --poema-frase-fundo: linear-gradient(100deg, rgba(255, 214, 240, 0.55), rgba(221, 214, 254, 0.5));
+    --poema-frase-barra: linear-gradient(180deg, #d1499b, #7c3aed);
+    --poema-frase-rotulo: #a11f74;
+    --poema-frase-texto: #5b2160;
+    --poema-toggle-borda: rgba(124, 58, 237, 0.35);
+    --poema-toggle-fundo: linear-gradient(100deg, rgba(124, 58, 237, 0.14), rgba(14, 165, 233, 0.12));
+    --poema-toggle-fg: #6d28d9;
+    --poema-label-fundo: rgba(124, 58, 237, 0.14);
+    --poema-label-fg: #6d28d9;
+    --poema-back-fundo: rgba(255, 255, 255, 0.86);
+    --poema-back-hover: rgba(255, 255, 255, 0.99);
+    --poema-back-borda-hover: rgba(124, 58, 237, 0.55);
+    --poema-painel-fundo: rgba(255, 255, 255, 0.82);
+    --poema-rodape-borda: rgba(124, 104, 190, 0.28);
+    --poema-rodape-forte: #a11f74;
+    --poema-nota: #2f2745;
+}
+
+/* De dia não há estrelas: as nebulae coloridas é que ganham força */
+html[data-theme="claro"] .galaxy__stars {
+    opacity: 0;
+}
+
+html[data-theme="claro"] .galaxy__shooting-star {
+    animation: none;
+    opacity: 0;
+}
+
+html[data-theme="claro"] .poema-card:hover {
+    border-color: rgba(124, 58, 237, 0.45);
+}
+
+html[data-theme="claro"] .poema-estrela {
+    text-shadow: none;
+}
+
+html[data-theme="claro"] .poema-frase-final {
+    box-shadow: inset 0 0 26px rgba(184, 50, 128, 0.08);
 }

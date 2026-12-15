@@ -8,12 +8,12 @@
  * Todas as funções retornam Promises para consistência.
  */
 
-import { getSupabaseClient, isSupabaseConfigured as checkSupabaseConfigured, SUPABASE_CONFIG } from './supabase-config.js?v=11';
+import { getSupabaseClient, isSupabaseConfigured as checkSupabaseConfigured, SUPABASE_CONFIG } from './supabase-config.js?v=14';
 import {
     emailPermitido,
     encerrarSessao,
     mensagemAcessoNegado
-} from './auth-guard.js?v=11';
+} from './auth-guard.js?v=14';
 
 // Re-export isSupabaseConfigured for other modules
 export function isSupabaseConfigured() {
@@ -345,6 +345,17 @@ export async function listarEncontros(forceRefresh = false) {
 
 /**
  * Lista todos os poemas
+ *
+ * Estratégia "stale-while-revalidate" (carregamento instantâneo):
+ *   1. cache em memória            -> instantâneo
+ *   2. cache no localStorage       -> instantâneo (sem rede)
+ *   3. JSON local (JSON/Poemas.json)-> instantâneo (sem rede)
+ *   4. Supabase                    -> fonte da verdade (em segundo plano)
+ *
+ * Antes, a página ficava esperando uma ida ao Supabase (centenas de ms
+ * em 4G) antes de mostrar qualquer poema. Agora ela mostra na hora e
+ * atualiza sozinha quando a resposta do servidor chega.
+ *
  * @param {boolean} forceRefresh - Força recarregar do servidor
  * @returns {Promise<Array>}
  */
@@ -352,51 +363,167 @@ export async function listarPoemas(forceRefresh = false) {
     if (isSupabaseConfigured() && !forceRefresh && isCacheValid() && publicDataCache.poemas) {
         return publicDataCache.poemas;
     }
-    
-    const supabase = getSupabaseClient();
-    if (supabase) {
-        try {
-            const { data, error } = await supabase
-                .from('poemas')
-                .select('*')
-                .order('titulo', { ascending: true });
-            
-            if (error) throw error;
-            
-            const poemas = data.map(item => ({
-                id: item.id,
-                titulo: item.titulo,
-                texto: item.texto,
-                fraseFinal: normalizarCoracoes(item.frase_final)
-            }));
-            
-            publicDataCache.poemas = poemas;
+
+    // 2) Cache local (localStorage) - devolve na hora e revalida depois
+    const local = lerCacheLocalPoemas();
+    if (!forceRefresh && local && local.poemas.length > 0) {
+        publicDataCache.poemas = local.poemas;
+        publicDataCache.cacheTime = local.timestamp;
+        revalidarPoemas();
+        return local.poemas;
+    }
+
+    // 3) JSON local - também instantâneo (3 KB) e revalida depois
+    if (!forceRefresh) {
+        const json = await buscarPoemasDoJsonLocal();
+        if (json.length > 0) {
+            publicDataCache.poemas = json;
             publicDataCache.cacheTime = Date.now();
-            return poemas;
-        } catch (error) {
-            console.warn('Erro ao buscar poemas no Supabase, usando fallback:', error);
+            gravarCacheLocalPoemas(json);
+            revalidarPoemas();
+            return json;
         }
     }
-    
-    // Fallback: JSON local (caminho relativo à raiz ou UTILS/)
-    try {
-        // Tenta caminho da raiz primeiro, depois de UTILS/
-        let response = await fetch('./JSON/Poemas.json');
-        if (!response.ok) {
-            response = await fetch('../JSON/Poemas.json');
+
+    // 4) Supabase (fonte da verdade)
+    const poemas = await buscarPoemasNoSupabase();
+    if (poemas) {
+        publicDataCache.poemas = poemas;
+        publicDataCache.cacheTime = Date.now();
+        gravarCacheLocalPoemas(poemas);
+        return poemas;
+    }
+
+    return publicDataCache.poemas || [];
+}
+
+// ============================================================
+// POEMAS - CACHE LOCAL E REVALIDAÇÃO
+// ============================================================
+
+const CHAVE_CACHE_POEMAS = 'porto-cache-poemas';
+const TTL_CACHE_POEMAS = 30 * 60 * 1000; // 30 minutos
+
+// Ouvintes avisados quando a versão do servidor chega
+const ouvintesPoemas = [];
+
+/**
+ * Registra um callback para receber a versão atualizada dos poemas.
+ * @param {Function} fn
+ */
+export function aoMudarPoemas(fn) {
+    if (typeof fn === 'function') {
+        ouvintesPoemas.push(fn);
+    }
+}
+
+function notificarPoemas(poemas) {
+    ouvintesPoemas.forEach((fn) => {
+        try {
+            fn(poemas);
+        } catch (e) {
+            console.warn('Erro ao atualizar os poemas na tela:', e);
         }
+    });
+}
+
+/** Assinatura simples para saber se o conteúdo mudou mesmo */
+function assinaturaPoemas(poemas) {
+    return (poemas || [])
+        .map((p) => `${p.id || ''}|${p.titulo || ''}|${(p.texto || '').length}|${p.fraseFinal || ''}`)
+        .join('#');
+}
+
+function lerCacheLocalPoemas() {
+    try {
+        const bruto = localStorage.getItem(CHAVE_CACHE_POEMAS);
+        if (!bruto) return null;
+
+        const dados = JSON.parse(bruto);
+        if (!dados || !Array.isArray(dados.poemas)) return null;
+
+        return {
+            poemas: dados.poemas,
+            timestamp: Number(dados.timestamp) || 0
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
+function gravarCacheLocalPoemas(poemas) {
+    try {
+        localStorage.setItem(
+            CHAVE_CACHE_POEMAS,
+            JSON.stringify({ timestamp: Date.now(), poemas })
+        );
+    } catch (e) {
+        /* localStorage cheio/bloqueado - segue sem cache */
+    }
+}
+
+async function buscarPoemasDoJsonLocal() {
+    try {
+        // Caminho resolvido a partir do próprio módulo (/JS/data.js),
+        // então funciona igual na raiz e dentro de /UTILS/ (sem 404).
+        const url = new URL('../JSON/Poemas.json', import.meta.url);
+        const response = await fetch(url);
         if (!response.ok) throw new Error('Falha ao carregar JSON local');
+
         const poemas = await response.json();
-        publicDataCache.poemas = poemas.map(p => ({
+        return (Array.isArray(poemas) ? poemas : []).map((p) => ({
             ...p,
             fraseFinal: normalizarCoracoes(p.fraseFinal)
         }));
-        publicDataCache.cacheTime = Date.now();
-        return publicDataCache.poemas;
     } catch (error) {
-        console.error('Erro ao carregar poemas:', error);
         return [];
     }
+}
+
+async function buscarPoemasNoSupabase() {
+    const supabase = getSupabaseClient();
+    if (!supabase) return null;
+
+    try {
+        const { data, error } = await supabase
+            .from('poemas')
+            .select('*')
+            .order('titulo', { ascending: true });
+
+        if (error) throw error;
+
+        return data.map((item) => ({
+            id: item.id,
+            titulo: item.titulo,
+            texto: item.texto,
+            fraseFinal: normalizarCoracoes(item.frase_final)
+        }));
+    } catch (error) {
+        console.warn('Erro ao buscar poemas no Supabase:', error);
+        return null;
+    }
+}
+
+/**
+ * Busca a versão mais nova no Supabase em segundo plano e avisa a tela
+ * se o conteúdo mudou (sem travar a renderização).
+ */
+function revalidarPoemas() {
+    buscarPoemasNoSupabase().then((poemas) => {
+        if (!poemas || poemas.length === 0) return;
+
+        const mudou = assinaturaPoemas(poemas) !== assinaturaPoemas(publicDataCache.poemas);
+
+        publicDataCache.poemas = poemas;
+        publicDataCache.cacheTime = Date.now();
+        gravarCacheLocalPoemas(poemas);
+
+        if (mudou) {
+            notificarPoemas(poemas);
+        }
+    }).catch(() => {
+        /* silencioso: a versão local já está na tela */
+    });
 }
 
 /**
@@ -1073,6 +1200,7 @@ export default {
     // Dados públicos
     listarEncontros,
     listarPoemas,
+    aoMudarPoemas,
     obterEncontroAleatorio,
     
     // Histórico

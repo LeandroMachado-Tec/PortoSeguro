@@ -20,7 +20,7 @@ import {
     getSupabaseClient,
     isSupabaseConfigured,
     SUPABASE_CONFIG
-} from './supabase-config.js?v=11';
+} from './supabase-config.js?v=14';
 
 const MENSAGEM_PADRAO =
     'Acesso não autorizado: este e-mail não está na lista de permitidos.';

@@ -72,13 +72,76 @@
     }
 }
 
-/* Escolha manual do usuário sobrepõe a preferência do sistema */
+/* ==========================================================
+   TEMA FIXO (escolha manual do usuário)
+   ==========================================================
+   Valores EXPLÍCITOS (sem depender de light-dark) para que a escolha
+   manual funcione em QUALQUER navegador - inclusive os que não suportam
+   light-dark() (Android WebView antigo, Safari < 17.5).
+   Sem estas regras, num celular no modo escuro o clique em "claro" não
+   mudava nada: o CSS ignorava o atributo data-theme.
+   ========================================================== */
+
 html[data-theme="claro"] {
     color-scheme: light;
+
+    --bg: #f4f1ed;
+    --surface: #fffdfa;
+    --surface-2: #ebe5de;
+    --text: #24211f;
+    --muted: #716a65;
+    --line: #ddd5cd;
+    --accent: #8d3544;
+    --accent-dark: #712735;
+    --accent-soft: #f1dfe2;
+    --shadow: 0 14px 40px rgba(52, 39, 35, 0.08);
+    --hover-line: #bfaeb0;
+    --hover-bg: #ffffff;
+    --hover-bg-soft: #f4f1ed;
+    --active-bg: #ebe5de;
+    --active-bg-plain: transparent;
+    --menu-btn-bg: #fffdfa;
+    --menu-btn-border: #ddd5cd;
+    --menu-close-hover-border: #8d3544;
+    --menu-close-hover-bg: #f1dfe2;
+    --on-accent: #ffffff;
+    --accent-shadow: 0 4px 14px rgba(141, 53, 68, 0.15);
+    --accent-shadow-lg: 0 6px 20px rgba(141, 53, 68, 0.25);
+    --accent-shadow-sm: 0 2px 8px rgba(141, 53, 68, 0.15);
+    --shadow-xs: 0 2px 8px rgba(52, 39, 35, 0.08);
+    --brand-mark-bg: #8d3544;
+    --brand-mark-fg: #ffffff;
 }
 
 html[data-theme="escuro"] {
     color-scheme: dark;
+
+    --bg: #171514;
+    --surface: #211e1d;
+    --surface-2: #312c2a;
+    --text: #f3efeb;
+    --muted: #b9afaa;
+    --line: #403a37;
+    --accent: #c56d7c;
+    --accent-dark: #dd8795;
+    --accent-soft: #43282e;
+    --shadow: 0 16px 44px rgba(0, 0, 0, 0.24);
+    --hover-line: #746661;
+    --hover-bg: #282321;
+    --hover-bg-soft: #282321;
+    --active-bg: #312c2a;
+    --active-bg-plain: #312c2a;
+    --menu-btn-bg: #2b2725;
+    --menu-btn-border: #5a524e;
+    --menu-close-hover-border: #746661;
+    --menu-close-hover-bg: #282321;
+    --on-accent: #211518;
+    --accent-shadow: 0 4px 14px rgba(197, 109, 124, 0.2);
+    --accent-shadow-lg: 0 6px 20px rgba(197, 109, 124, 0.35);
+    --accent-shadow-sm: 0 2px 8px rgba(197, 109, 124, 0.2);
+    --shadow-xs: 0 2px 8px rgba(0, 0, 0, 0.2);
+    --brand-mark-bg: #c56d7c;
+    --brand-mark-fg: #211518;
 }
 
 * {
@@ -1230,12 +1293,46 @@ input, select, textarea {
 .theme-toggle svg {
     width: 19px;
     height: 19px;
-    fill: currentColor;
+    /* Ícones em traço (não preenchidos): o "sol" antigo usava arcos
+       preenchidos que viravam manchas irregulares ao redor do círculo. */
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    /* Mesmo "slot" de grid: os dois ícones nunca empurram o layout */
+    grid-area: 1 / 1;
 }
 
-/* Alterna os ícones conforme o tema efetivo */
+/* ==========================================================
+   ÍCONES DO BOTÃO DE TEMA
+   ==========================================================
+   O ícone mostra a PRÓXIMA ação:
+     - tema claro  -> mostra a lua (vai escurecer)
+     - tema escuro -> mostra o sol (vai clarear)
+
+   O atributo data-theme é SEMPRE escrito pelo JS/theme.js com o tema
+   EFETIVO ("claro" ou "escuro"), então estas regras valem para os dois
+   modos e não dependem de media query - IMPORTANTÍSSIMO no celular:
+   com o sistema no escuro, escolher "claro" troca o ícone e as cores
+   de verdade (sem depender de light-dark(), que não existe em
+   navegadores Android antigos / Safari < 17.5).
+   ========================================================== */
+
 .theme-toggle .icon-sun {
     display: none;
+}
+
+.theme-toggle .icon-moon {
+    display: block;
+}
+
+html[data-theme="claro"] .theme-toggle .icon-sun {
+    display: none;
+}
+
+html[data-theme="claro"] .theme-toggle .icon-moon {
+    display: block;
 }
 
 html[data-theme="escuro"] .theme-toggle .icon-sun {
@@ -1246,13 +1343,13 @@ html[data-theme="escuro"] .theme-toggle .icon-moon {
     display: none;
 }
 
-/* Quando o sistema é escuro (tema "auto"), mostra o sol */
+/* Sem JavaScript (sem data-theme): acompanha a preferência do sistema */
 @media (prefers-color-scheme: dark) {
-    html:not([data-theme="claro"]) .theme-toggle .icon-sun {
+    html:not([data-theme]) .theme-toggle .icon-sun {
         display: block;
     }
 
-    html:not([data-theme="claro"]) .theme-toggle .icon-moon {
+    html:not([data-theme]) .theme-toggle .icon-moon {
         display: none;
     }
 }

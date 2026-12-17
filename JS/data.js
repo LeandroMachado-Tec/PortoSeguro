@@ -8,12 +8,12 @@
  * Todas as funções retornam Promises para consistência.
  */
 
-import { getSupabaseClient, isSupabaseConfigured as checkSupabaseConfigured, SUPABASE_CONFIG } from './supabase-config.js?v=14';
+import { getSupabaseClient, isSupabaseConfigured as checkSupabaseConfigured, SUPABASE_CONFIG } from './supabase-config.js?v=16';
 import {
     emailPermitido,
     encerrarSessao,
     mensagemAcessoNegado
-} from './auth-guard.js?v=14';
+} from './auth-guard.js?v=16';
 
 // Re-export isSupabaseConfigured for other modules
 export function isSupabaseConfigured() {
@@ -28,6 +28,7 @@ export function isSupabaseConfigured() {
 const STORAGE_KEYS = {
     HISTORICO: 'historicoEncontros',
     PENDENTES: 'pendentesEncontros',
+    NOTAS: 'notasEncontros',
     PROFILE_PHOTO: 'profilePhoto'
 };
 
@@ -903,6 +904,192 @@ export async function moverPendenteParaHistorico(item) {
 }
 
 // ============================================================
+// BLOCO DE NOTAS (FERRAMENTAS)
+// ============================================================
+
+/**
+ * Lê as notas do localStorage (sem tocar no Supabase).
+ * Usado como fallback e para editar a cópia local quando o banco falha.
+ * @returns {Array<Object>}
+ */
+function obterNotasLocais() {
+    try {
+        const stored = localStorage.getItem(STORAGE_KEYS.NOTAS);
+        const notas = stored ? JSON.parse(stored) : [];
+        return Array.isArray(notas) ? notas : [];
+    } catch (error) {
+        console.error('Erro ao ler notas do localStorage:', error);
+        return [];
+    }
+}
+
+/**
+ * Obtém as notas do usuário atual.
+ * @returns {Promise<Array<{id: string, titulo: string, conteudo: string, criado_em: string, atualizado_em: string}>>}
+ */
+export async function obterNotas() {
+    const supabase = getSupabaseClient();
+    const user = await usuarioComAcesso();
+
+    if (supabase && user) {
+        try {
+            const { data, error } = await supabase
+                .from('notas')
+                .select('*')
+                .eq('user_id', user.id)
+                .order('atualizado_em', { ascending: false });
+
+            if (error) throw error;
+
+            return data.map((item) => ({
+                id: item.id,
+                titulo: item.titulo || 'Sem título',
+                conteudo: item.conteudo || '',
+                criado_em: item.criado_em,
+                atualizado_em: item.atualizado_em
+            }));
+        } catch (error) {
+            console.warn('Erro ao buscar notas no Supabase, usando localStorage:', error);
+        }
+    }
+
+    // Fallback: localStorage
+    return obterNotasLocais();
+}
+
+/**
+ * Salva (cria ou atualiza) uma nota do usuário.
+ * @param {Object} nota - {id?, titulo, conteudo}
+ * @returns {Promise<{success: boolean, error: Error|null, origem: 'supabase'|'local', nota: Object|null}>}
+ */
+export async function salvarNota(nota) {
+    const supabase = getSupabaseClient();
+    const user = await usuarioComAcesso();
+
+    const titulo = String(nota.titulo || '').trim() || 'Sem título';
+    const conteudo = String(nota.conteudo || '');
+    const id = nota.id || null;
+
+    if (supabase && user) {
+        try {
+            const payload = {
+                user_id: user.id,
+                titulo,
+                conteudo
+            };
+
+            let notaSalva = null;
+
+            if (id) {
+                const { data, error } = await supabase
+                    .from('notas')
+                    .update(payload)
+                    .eq('id', id)
+                    .eq('user_id', user.id)
+                    .select()
+                    .maybeSingle();
+
+                if (error) throw error;
+                notaSalva = data;
+            } else {
+                const { data, error } = await supabase
+                    .from('notas')
+                    .insert(payload)
+                    .select()
+                    .maybeSingle();
+
+                if (error) throw error;
+                notaSalva = data;
+            }
+
+            if (!notaSalva) throw new Error('Nota não encontrada ou não permitida');
+
+            return {
+                success: true,
+                error: null,
+                origem: 'supabase',
+                nota: notaSalva
+                    ? {
+                        id: notaSalva.id,
+                        titulo: notaSalva.titulo,
+                        conteudo: notaSalva.conteudo,
+                        criado_em: notaSalva.criado_em,
+                        atualizado_em: notaSalva.atualizado_em
+                    }
+                    : { id, titulo, conteudo }
+            };
+        } catch (error) {
+            console.warn('Erro ao salvar nota no Supabase, usando localStorage:', error);
+        }
+    }
+
+    // Fallback: localStorage
+    try {
+        const notas = obterNotasLocais();
+        const agora = new Date().toISOString();
+
+        if (id) {
+            const indice = notas.findIndex((n) => n.id === id);
+            if (indice >= 0) {
+                notas[indice] = { ...notas[indice], titulo, conteudo, atualizado_em: agora };
+                localStorage.setItem(STORAGE_KEYS.NOTAS, JSON.stringify(notas));
+                return { success: true, error: null, origem: 'local', nota: notas[indice] };
+            }
+        }
+
+        const nova = {
+            id: id || `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            titulo,
+            conteudo,
+            criado_em: agora,
+            atualizado_em: agora
+        };
+
+        notas.unshift(nova);
+        localStorage.setItem(STORAGE_KEYS.NOTAS, JSON.stringify(notas));
+        return { success: true, error: null, origem: 'local', nota: nova };
+    } catch (error) {
+        console.error('Erro ao salvar nota no localStorage:', error);
+        return { success: false, error, origem: 'local', nota: null };
+    }
+}
+
+/**
+ * Remove uma nota do usuário.
+ * @param {string} notaId
+ * @returns {Promise<{success: boolean, error: Error|null, origem: 'supabase'|'local'}>}
+ */
+export async function removerNota(notaId) {
+    const supabase = getSupabaseClient();
+    const user = await usuarioComAcesso();
+
+    if (supabase && user && !String(notaId).startsWith('local-') && !String(notaId).startsWith('pendente-')) {
+        try {
+            const { error } = await supabase
+                .from('notas')
+                .delete()
+                .eq('id', notaId)
+                .eq('user_id', user.id);
+
+            if (error) throw error;
+            return { success: true, error: null, origem: 'supabase' };
+        } catch (error) {
+            console.warn('Erro ao remover nota no Supabase, usando localStorage:', error);
+        }
+    }
+
+    try {
+        const notas = obterNotasLocais();
+        const restantes = notas.filter((n) => n.id !== notaId);
+        localStorage.setItem(STORAGE_KEYS.NOTAS, JSON.stringify(restantes));
+        return { success: true, error: null, origem: 'local' };
+    } catch (error) {
+        console.error('Erro ao remover nota do localStorage:', error);
+        return { success: false, error, origem: 'local' };
+    }
+}
+
+// ============================================================
 // FOTO DE PERFIL
 // ============================================================
 
@@ -1208,6 +1395,11 @@ export default {
     salvarNoHistorico,
     removerDoHistorico,
     limparHistorico,
+
+    // Bloco de notas
+    obterNotas,
+    salvarNota,
+    removerNota,
     
     // Pendentes
     obterPendentes,

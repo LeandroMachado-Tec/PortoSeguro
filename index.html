@@ -12,11 +12,11 @@
 
     <title>Porto Seguro | Nosso Lugar </title>
 
-    <link rel="stylesheet" href="CSS/style.css?v=14">
+    <link rel="stylesheet" href="CSS/style.css?v=16">
 
     <!-- Aplica o tema salvo antes da renderização (evita flash) -->
-    <script src="JS/security.js?v=14"></script>
-    <script src="JS/theme.js?v=14"></script>
+    <script src="JS/security.js?v=16"></script>
+    <script src="JS/theme.js?v=16"></script>
 </head>
 <body>
     <main id="date-picker-app" class="date-app">
@@ -60,18 +60,30 @@
                         <button id="close-menu" type="button" class="menu-close" aria-label="Fechar menu"></button>
                     </div>
                     <div class="menu-items">
-                        <button id="profile-photo-btn" type="button" class="menu-item">
+                        <button id="photo-options-btn" type="button" class="menu-item">
                             <span class="menu-item-icon" aria-hidden="true">📷</span>
-                            <span>Adicionar foto de perfil</span>
-                        </button>
-                        <button id="default-photo-btn" type="button" class="menu-item">
-                            <span class="menu-item-icon" aria-hidden="true">✨</span>
-                            <span>Usar foto padrão</span>
+                            <span>Foto de perfil</span>
+                            <span class="menu-item-arrow" aria-hidden="true">›</span>
                         </button>
                         <a href="UTILS/historico.html" id="history-btn" class="menu-item">
                             <span class="menu-item-icon" aria-hidden="true">📜</span>
                             <span>Histórico/Pendentes</span>
                         </a>
+                        <a href="UTILS/Poemas.html" id="poems-btn" class="menu-item">
+                            <span class="menu-item-icon" aria-hidden="true">🌌</span>
+                            <span>Poemas</span>
+                        </a>
+                        <a href="UTILS/Ferramentas.html" id="tools-btn" class="menu-item">
+                            <span class="menu-item-icon" aria-hidden="true">🧰</span>
+                            <span>Ferramentas</span>
+                        </a>
+                        <a href="UTILS/Sobre.html" id="about-btn" class="menu-item">
+                            <span class="menu-item-icon" aria-hidden="true">🌹</span>
+                            <span>Sobre</span>
+                        </a>
+
+                        <div class="menu-separator" role="separator" aria-orientation="horizontal"></div>
+
                         <a href="UTILS/Login.html" id="login-page-btn" class="menu-item">
                             <span class="menu-item-icon" aria-hidden="true">🔑</span>
                             <span>Entrar</span>
@@ -80,17 +92,53 @@
                             <span class="menu-item-icon" aria-hidden="true">🚪</span>
                             <span>Sair</span>
                         </button>
-                        <a href="UTILS/Poemas.html" id="poems-btn" class="menu-item">
-                            <span class="menu-item-icon" aria-hidden="true">🌌</span>
-                            <span>Poemas</span>
-                        </a>
-                        <a href="UTILS/Sobre.html" id="about-btn" class="menu-item">
-                            <span class="menu-item-icon" aria-hidden="true">🌹</span>
-                            <span>Sobre</span>
-                        </a>
                     </div>
                     <p id="user-info" class="menu-user-info" hidden></p>
                     <p class="menu-footer">Eu te amo, minha Rosa Azul ❤️</p>
+                </div>
+            </div>
+
+            <!-- ============ MODAL: OPÇÕES DE FOTO DE PERFIL ============ -->
+            <div id="photo-modal" class="photo-modal" hidden>
+                <div class="photo-modal-backdrop" id="photo-modal-backdrop"></div>
+
+                <div
+                    class="photo-modal-content"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="photo-modal-title"
+                >
+                    <div class="photo-modal-header">
+                        <h2 id="photo-modal-title" class="photo-modal-title">Foto de perfil</h2>
+                        <button
+                            id="photo-modal-close"
+                            type="button"
+                            class="menu-close"
+                            aria-label="Fechar"
+                        ></button>
+                    </div>
+
+                    <div class="photo-modal-body">
+                        <p class="photo-modal-copy">
+                            Escolha como a nossa marca “R + PP” deve aparecer aqui e nas outras telas.
+                        </p>
+
+                        <button id="profile-photo-btn" type="button" class="photo-option">
+                            <span class="photo-option-icone" aria-hidden="true">📷</span>
+                            <span class="photo-option-texto">
+                                <strong>Adicionar foto de perfil</strong>
+                                <span>Escolher uma imagem do seu dispositivo (até 5 MB).</span>
+                            </span>
+                        </button>
+
+                        <button id="default-photo-btn" type="button" class="photo-option">
+                            <span class="photo-option-icone" aria-hidden="true">✨</span>
+                            <span class="photo-option-texto">
+                                <strong>Usar foto padrão</strong>
+                                <span>Voltar para a marca “R + PP”.</span>
+                            </span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -217,6 +265,6 @@
 
     <!-- Supabase JS Client (CDN) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-    <script type="module" src="JS/script.js?v=14"></script>
+    <script type="module" src="JS/script.js?v=16"></script>
 </body>
 </html>

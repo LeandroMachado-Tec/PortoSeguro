@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8d3544">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171514">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Ferramentas do PortoSeguro: calculadora e bloco de notas para guardar ideias, listas e lembranças.">
+    <!-- CSP: Adicione a URL do seu projeto Supabase (ex: https://abcdefgh.supabase.co) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+
+    <title>Porto Seguro | Ferramentas</title>
+
+    <link rel="stylesheet" href="../CSS/style.css?v=16">
+    <link rel="stylesheet" href="../CSS/ferramentas.css?v=16">
+
+    <!-- Aplica o tema salvo antes da renderização (evita flash) -->
+    <script src="../JS/security.js?v=16"></script>
+    <script src="../JS/theme.js?v=16"></script>
+</head>
+<body>
+    <main class="date-app ferramentas-app">
+        <div class="shell shell-larga">
+            <header class="topbar">
+                <a href="../index.html" class="back-btn" aria-label="Voltar para a página inicial">
+                    <span class="back-text">Voltar</span>
+                </a>
+                <div class="brand">
+                    <span class="brand-mark" aria-hidden="true">R + PP</span>
+                    <span>Porto Seguro</span>
+                </div>
+
+                <button
+                    id="theme-toggle"
+                    type="button"
+                    class="theme-toggle"
+                    aria-label="Alternar tema claro e escuro"
+                    title="Alternar tema"
+                >
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.6 8.6 0 1 0 10.8 10.8Z" />
+                    </svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4.3" />
+                        <path d="M12 2.7v2.1M12 19.2v2.1M4.7 4.7l1.5 1.5M17.8 17.8l1.5 1.5M2.7 12h2.1M19.2 12h2.1M4.7 19.3l1.5-1.5M17.8 6.2l1.5-1.5" />
+                    </svg>
+                </button>
+            </header>
+
+            <!-- ============ TELA 1: LANÇADOR DE APPS ============ -->
+            <section id="ferramentas-intro" class="intro">
+                <p class="eyebrow">Ferramentas</p>
+                <h1>Meus aplicativos</h1>
+                <p class="intro-copy">
+                    Toque em um ícone para abrir. Cada ferramenta funciona por
+                    conta própria, sem misturar as coisas.
+                </p>
+            </section>
+
+            <div id="lancador" class="lancador">
+                <ul class="apps-grid" role="list">
+                    <li class="apps-grid-item">
+                        <button
+                            type="button"
+                            class="app-tile app-tile--calc"
+                            data-app="calculadora"
+                            aria-describedby="app-calc-desc"
+                        >
+                            <span class="app-icone" aria-hidden="true">🧮</span>
+                            <span class="app-nome">Calculadora</span>
+                            <span class="app-desc" id="app-calc-desc">
+                                Somas, multiplicações e porcentagens na hora.
+                            </span>
+                        </button>
+                    </li>
+
+                    <li class="apps-grid-item">
+                        <button
+                            type="button"
+                            class="app-tile app-tile--notas"
+                            data-app="notas"
+                            aria-describedby="app-notas-desc"
+                        >
+                            <span class="app-icone" aria-hidden="true">📝</span>
+                            <span class="app-nome">Bloco de Notas</span>
+                            <span class="app-desc" id="app-notas-desc">
+                                Ideias, listas e lembretes salvos na sua conta.
+                            </span>
+                            <span id="app-notas-contador" class="app-badge" hidden>0</span>
+                        </button>
+                    </li>
+                </ul>
+
+                <p class="lancador-dica">
+                    <span aria-hidden="true">💡</span>
+                    Dica: dá para abrir cada app direto pelo link
+                    <code>#calculadora</code> ou <code>#notas</code>.
+                </p>
+            </div>
+
+            <!-- ============ TELA 2: APP ABERTO ============ -->
+            <section id="app-aberto" class="app-aberto" hidden>
+                <div class="app-bar">
+                    <button id="app-voltar" type="button" class="app-voltar">
+                        <span class="app-voltar-icone" aria-hidden="true">←</span>
+                        <span>Ferramentas</span>
+                    </button>
+
+                    <h1 id="app-titulo" class="app-bar-titulo" tabindex="-1">
+                        <span id="app-titulo-icone" class="app-bar-icone" aria-hidden="true">🧮</span>
+                        <span id="app-titulo-texto">Calculadora</span>
+                    </h1>
+                </div>
+
+                <!-- ---------- CALCULADORA ---------- -->
+                <div id="view-calculadora" class="app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Calculadora">
+                        <div class="ferramentas-card-head">
+                            <span class="ferramentas-badge">Funciona sem internet</span>
+                        </div>
+
+                        <div class="calc-display-wrap">
+                            <p id="calc-expressao" class="calc-expressao" aria-hidden="true"></p>
+                            <output id="calc-display" class="calc-display" aria-live="polite" aria-atomic="true">0</output>
+                        </div>
+
+                        <div id="calc-teclado" class="calc-teclado" role="group" aria-label="Teclado da calculadora">
+                            <button type="button" class="calc-btn calc-btn--func" data-valor="AC" aria-label="Limpar tudo">AC</button>
+                            <button type="button" class="calc-btn calc-btn--func" data-valor="⌫" aria-label="Apagar o último caractere">⌫</button>
+                            <button type="button" class="calc-btn calc-btn--func" data-valor="(" aria-label="Abrir parêntese">(</button>
+                            <button type="button" class="calc-btn calc-btn--func" data-valor=")" aria-label="Fechar parêntese">)</button>
+
+                            <button type="button" class="calc-btn" data-valor="7">7</button>
+                            <button type="button" class="calc-btn" data-valor="8">8</button>
+                            <button type="button" class="calc-btn" data-valor="9">9</button>
+                            <button type="button" class="calc-btn calc-btn--op" data-valor="÷" aria-label="Dividir">÷</button>
+
+                            <button type="button" class="calc-btn" data-valor="4">4</button>
+                            <button type="button" class="calc-btn" data-valor="5">5</button>
+                            <button type="button" class="calc-btn" data-valor="6">6</button>
+                            <button type="button" class="calc-btn calc-btn--op" data-valor="×" aria-label="Multiplicar">×</button>
+
+                            <button type="button" class="calc-btn" data-valor="1">1</button>
+                            <button type="button" class="calc-btn" data-valor="2">2</button>
+                            <button type="button" class="calc-btn" data-valor="3">3</button>
+                            <button type="button" class="calc-btn calc-btn--op" data-valor="-" aria-label="Subtrair">−</button>
+
+                            <button type="button" class="calc-btn calc-btn--func" data-valor="%" aria-label="Porcentagem">%</button>
+                            <button type="button" class="calc-btn calc-btn--func" data-valor="±" aria-label="Inverter o sinal">±</button>
+                            <button type="button" class="calc-btn" data-valor="0">0</button>
+                            <button type="button" class="calc-btn" data-valor="." aria-label="Vírgula decimal">.</button>
+
+                            <button type="button" class="calc-btn calc-btn--op calc-btn--mais" data-valor="+" aria-label="Somar">+</button>
+                            <button type="button" class="calc-btn calc-btn--igual" data-valor="=" aria-label="Calcular o resultado">=</button>
+                        </div>
+
+                        <p class="calc-dica">
+                            <span aria-hidden="true">💡</span>
+                            Dica: funciona pelo teclado do computador (números,
+                            <kbd>+</kbd>, <kbd>-</kbd>, <kbd>*</kbd>, <kbd>/</kbd>, <kbd>Enter</kbd>).
+                        </p>
+                    </section>
+                </div>
+
+                <!-- ---------- BLOCO DE NOTAS ---------- -->
+                <div id="view-notas" class="app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Bloco de Notas">
+                        <p id="notas-aviso" class="ferramentas-aviso" role="status" hidden>
+                            ⚠️ Salvo só neste navegador (não foi possível gravar no Supabase)
+                        </p>
+
+                        <div class="notas-barra">
+                            <div class="notas-busca-wrap">
+                                <label class="visually-hidden" for="notas-busca">Buscar notas</label>
+                                <input
+                                    id="notas-busca"
+                                    class="notas-input notas-busca"
+                                    type="search"
+                                    placeholder="Buscar uma nota…"
+                                    autocomplete="off"
+                                >
+                            </div>
+                            <button id="nota-nova" type="button" class="notas-botao notas-botao--primario">
+                                <span aria-hidden="true">＋</span> Nova nota
+                            </button>
+                        </div>
+
+                        <div class="notas-layout">
+                            <div class="notas-lista-wrap">
+                                <ul id="notas-lista" class="notas-lista"></ul>
+                                <p id="notas-vazio" class="notas-vazio">
+                                    Nenhuma nota ainda. Clique em “Nova nota” para começar.
+                                </p>
+                            </div>
+
+                            <div class="notas-editor">
+                                <label class="notas-label" for="notas-titulo">Título</label>
+                                <input
+                                    id="notas-titulo"
+                                    class="notas-input"
+                                    type="text"
+                                    placeholder="Título da nota"
+                                    maxlength="120"
+                                    autocomplete="off"
+                                    disabled
+                                >
+
+                                <label class="notas-label" for="notas-conteudo">Conteúdo</label>
+                                <textarea
+                                    id="notas-conteudo"
+                                    class="notas-textarea"
+                                    placeholder="Escreva aqui a sua lista, ideia ou lembrete…"
+                                    rows="9"
+                                    disabled
+                                ></textarea>
+
+                                <div class="notas-rodape">
+                                    <span id="notas-status" class="notas-status" role="status">
+                                        Selecione uma nota para editar.
+                                    </span>
+
+                                    <div class="notas-acoes">
+                                        <button id="nota-excluir" type="button" class="notas-botao notas-botao--perigo" disabled>
+                                            Excluir
+                                        </button>
+                                        <button id="nota-salvar" type="button" class="notas-botao notas-botao--primario" disabled>
+                                            Salvar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <footer class="ferramentas-rodape">
+                <p>Feito com amor para a minha Rosa Azul ❤️ <strong>— PP</strong></p>
+            </footer>
+        </div>
+    </main>
+
+    <!-- Supabase JS Client (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+    <script type="module" src="../JS/ferramentas.js?v=16"></script>
+</body>
+</html>

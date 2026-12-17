@@ -22,19 +22,19 @@ import {
     isSupabaseConfigured,
     obterUsuario,
     observarAuth
-} from './data.js?v=14';
+} from './data.js?v=16';
 
 import {
     aplicarFotoPerfilNaMarca,
     restaurarMarcaPadrao,
     carregarMarcaComFoto,
     observarMarcaCompartilhada
-} from './brand.js?v=14';
+} from './brand.js?v=16';
 
 import {
     validarSessaoAtual,
     mensagemAcessoNegado
-} from './auth-guard.js?v=14';
+} from './auth-guard.js?v=16';
 
 console.log('[script.js] Imports carregados');
 
@@ -66,10 +66,16 @@ const acoesResultado = document.getElementById("result-actions");
 const botaoMenu = document.getElementById("menu-btn");
 const painelMenu = document.getElementById("menu-panel");
 const botaoFecharMenu = document.getElementById("close-menu");
-const botaoFotoPerfil = document.getElementById("profile-photo-btn");
-const botaoFotoPadrao = document.getElementById("default-photo-btn");
+const botaoOpcoesFoto = document.getElementById("photo-options-btn");
 const botaoLogout = document.getElementById("logout-btn");
 const backdropMenu = painelMenu?.querySelector(".menu-backdrop");
+
+// Modal de foto de perfil
+const modalFoto = document.getElementById("photo-modal");
+const modalFotoFundo = document.getElementById("photo-modal-backdrop");
+const botaoFecharModalFoto = document.getElementById("photo-modal-close");
+const botaoFotoPerfil = document.getElementById("profile-photo-btn");
+const botaoFotoPadrao = document.getElementById("default-photo-btn");
 
 /* ==========================================================
    3. ESTADO ATUAL DO SITE
@@ -120,7 +126,7 @@ async function inicializar() {
             }
 
             // Migra dados locais para Supabase se necessário
-            const { migrarDadosLocalParaSupabase } = await import('./data.js?v=14');
+            const { migrarDadosLocalParaSupabase } = await import('./data.js?v=16');
             await migrarDadosLocalParaSupabase();
             // Recarrega foto do Supabase
             await carregarFotoPerfilSalva();
@@ -425,16 +431,89 @@ function alternarMenu() {
 function abrirMenu() {
     painelMenu.hidden = false;
     botaoMenu.setAttribute("aria-expanded", "true");
-    document.body.style.overflow = "hidden";
+    atualizarOverflowBody();
 
-    // Focus first menu item for accessibility
-    setTimeout(() => botaoFotoPerfil?.focus(), 50);
+    // Focus first visible menu item for accessibility
+    const primeiroItem = painelMenu?.querySelector(".menu-items .menu-item:not([hidden])");
+    setTimeout(() => primeiroItem?.focus(), 50);
 }
 
 function fecharMenu() {
+    // Se o modal de foto estiver aberto, fecha junto
+    if (modalFoto && !modalFoto.hidden) {
+        fecharModalFoto(false);
+    }
+
     painelMenu.hidden = true;
     botaoMenu.setAttribute("aria-expanded", "false");
-    document.body.style.overflow = "";
+    atualizarOverflowBody();
+}
+
+/* Impede a página de rolar por trás do menu/modal */
+function atualizarOverflowBody() {
+    const menuAberto = Boolean(painelMenu && !painelMenu.hidden);
+    const modalAberto = Boolean(modalFoto && !modalFoto.hidden);
+    document.body.style.overflow = (menuAberto || modalAberto) ? "hidden" : "";
+}
+
+/* ==========================================================
+   8.1 MODAL DE FOTO DE PERFIL
+   ========================================================== */
+
+function abrirModalFoto() {
+    if (!modalFoto) return;
+
+    modalFoto.hidden = false;
+
+    // O menu continua aberto atrás do modal, mas fica "inerte":
+    // o leitor de tela e o teclado ficam restritos ao diálogo.
+    painelMenu?.setAttribute("inert", "");
+    painelMenu?.setAttribute("aria-hidden", "true");
+
+    atualizarOverflowBody();
+    botaoFecharModalFoto?.focus();
+}
+
+function fecharModalFoto(devolverFoco = true) {
+    if (!modalFoto || modalFoto.hidden) return;
+
+    modalFoto.hidden = true;
+
+    painelMenu?.removeAttribute("inert");
+    painelMenu?.removeAttribute("aria-hidden");
+
+    atualizarOverflowBody();
+
+    if (devolverFoco) {
+        botaoOpcoesFoto?.focus();
+    }
+}
+
+function handleModalFotoKeydown(event) {
+    if (!modalFoto || modalFoto.hidden) return;
+
+    if (event.key === "Escape") {
+        event.preventDefault();
+        fecharModalFoto();
+        return;
+    }
+
+    // Trap focus within the modal
+    if (event.key === "Tab") {
+        const focusableElements = modalFoto.querySelectorAll(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+
+        if (event.shiftKey && document.activeElement === firstElement) {
+            event.preventDefault();
+            lastElement.focus();
+        } else if (!event.shiftKey && document.activeElement === lastElement) {
+            event.preventDefault();
+            firstElement.focus();
+        }
+    }
 }
 
 function handleMenuKeydown(event) {
@@ -462,13 +541,20 @@ function handleMenuKeydown(event) {
 }
 
 async function handleFotoPerfil() {
+    // Fecha o modal (devolvendo o foco ao item do menu) antes do seletor de arquivos
+    fecharModalFoto(true);
+
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
-    input.style.display = "none";
+    input.className = "hidden-file-input";
+
+    const limparInput = () => input.remove();
 
     input.addEventListener("change", async (event) => {
         const file = event.target.files[0];
+        limparInput();
+
         if (file) {
             const reader = new FileReader();
             reader.onload = async (e) => {
@@ -485,10 +571,11 @@ async function handleFotoPerfil() {
         }
     });
 
+    // Navegadores modernos avisam quando o seletor é cancelado
+    input.addEventListener("cancel", limparInput);
+
     document.body.appendChild(input);
     input.click();
-    document.body.removeChild(input);
-    fecharMenu();
 }
 
 function atualizarFotoPerfil(fotoDataUrl) {
@@ -521,6 +608,10 @@ function recolherResultado() {
 botaoMenu?.addEventListener("click", alternarMenu);
 botaoFecharMenu?.addEventListener("click", fecharMenu);
 backdropMenu?.addEventListener("click", fecharMenu);
+botaoOpcoesFoto?.addEventListener("click", abrirModalFoto);
+botaoFecharModalFoto?.addEventListener("click", () => fecharModalFoto());
+modalFotoFundo?.addEventListener("click", () => fecharModalFoto());
+modalFoto?.addEventListener("keydown", handleModalFotoKeydown);
 botaoFotoPerfil?.addEventListener("click", handleFotoPerfil);
 botaoFotoPadrao?.addEventListener("click", handleFotoPadrao);
 botaoLogout?.addEventListener("click", handleLogout);
@@ -540,7 +631,7 @@ async function handleFotoPadrao() {
     await removerFotoPerfil();
     resetarFotoPerfil();
     mensagemDeStatus.textContent = "Foto padrão restaurada!";
-    fecharMenu();
+    fecharModalFoto();
 }
 
 function resetarFotoPerfil() {

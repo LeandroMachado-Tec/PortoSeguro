@@ -17,6 +17,7 @@
 ## 📑 Sumário
 
 - [✨ O que tem no site](#o-que-tem-no-site)
+- [🧰 Ferramentas](#ferramentas)
 - [🚀 Deploy no GitHub Pages](#deploy-no-github-pages)
 - [☁️ Integração com o Supabase](#integração-com-o-supabase)
 - [🔐 Entrar e sair](#entrar-e-sair)
@@ -39,6 +40,7 @@
 | Página | O que é |
 |--------|---------|
 | 🏠 **Início** (`index.html`) | Sorteio de um "encontro" (romântico, comida, passeio ou música), menu, foto de perfil e login |
+| 🧰 **Ferramentas** (`UTILS/Ferramentas.html`) | Launcher com a **Calculadora** e o **Bloco de Notas** — cada uma abre sua própria tela |
 | 💌 **Poemas** (`UTILS/Poemas.html`) | Galáxia animada com os poemas e as frases finais — tema claro e escuro |
 | 📜 **Histórico** (`UTILS/historico.html`) | Encontros já marcados e a lista de pendentes, por usuário |
 | 💭 **Sobre** (`UTILS/Sobre.html`) | A história do projeto |
@@ -47,11 +49,52 @@
 Recursos em destaque:
 
 - ✅ **Sem build**: HTML, CSS e JavaScript puros — é só publicar
+- 🧰 **Launcher de apps**: cada ferramenta é um ícone individual que abre sua própria tela
 - 🌗 **Tema claro/escuro/automático** aplicado em todas as páginas, sem "flash"
 - 🔐 **Whitelist de e-mails** com bloqueio real no banco (RLS + trigger)
 - ⚡ **Carregamento instantâneo** na página de Poemas (cache local + revalidação em segundo plano)
 - 🛡️ **CSP restrita**, SRI no CDN, escape de HTML e validação de upload
 - 📱 **Responsivo**, testado em desktop e celular, com acessibilidade 100/100
+
+---
+
+<a id="ferramentas"></a>
+
+## 🧰 Ferramentas
+
+A aba **Ferramentas** (`UTILS/Ferramentas.html`) funciona como um *launcher*: cada
+ferramenta tem o **seu próprio ícone** e abre a **sua própria tela**, em vez de
+ficar tudo empilhado na mesma página.
+
+### Os aplicativos
+
+| Ícone | App | O que faz |
+|-------|-----|-----------|
+| 🧮 | **Calculadora** | Cálculos com `+ − × ÷`, parênteses, porcentagem (`200 + 10%` = 220), inversão de sinal (`±`) e histórico visual da expressão. Funciona pelo mouse **e** pelo teclado. Não usa rede nem salva nada. |
+| 📝 | **Bloco de Notas** | Notas pessoais com título e conteúdo, salvamento automático, busca, exclusão com confirmação em dois passos e contador no ícone. |
+
+### Como navegar
+
+| Ação | Resultado |
+|------|-----------|
+| Clicar no ícone do app | Abre a tela do app (a URL ganha `#calculadora` ou `#notas`) |
+| Botão **← Ferramentas** / tecla `Esc` | Volta para a tela do lançador |
+| Botão **voltar do navegador** | Também volta para o lançador |
+| Abrir `Ferramentas.html#notas` | Entra direto no Bloco de Notas (link compartilhável) |
+
+### Detalhes técnicos
+
+| Item | Detalhe |
+|------|---------|
+| `JS/ferramentas.js` | Launcher (hash + `history.pushState`), calculadora (parser próprio, **sem `eval()`**) e bloco de notas |
+| `CSS/ferramentas.css` | Ícones em gradiente, layout responsivo e `prefers-reduced-motion` |
+| Parser da calculadora | Tokenizador + avaliador próprio: aceita `+ − × ÷ %` e `( )`, respeita precedência e protege a divisão por zero |
+| Persistência das notas | Tabela `notas` no Supabase (por `user_id`) ou `localStorage.notasEncontros` como fallback, com aviso visível na tela |
+| Acessibilidade | Foco gerenciado na troca de tela, `aria-live` no visor da calculadora, navegação completa por teclado e Lighthouse 100/100/100 |
+
+> 💡 O Bloco de Notas precisa da tabela `notas` no Supabase para salvar na nuvem.
+> Rode [`supabase/notas.sql`](supabase/notas.sql) — sem ela, as notas continuam
+> funcionando, mas ficam **só neste navegador** (com o aviso na tela).
 
 ---
 
@@ -66,7 +109,7 @@ O site é **100% estático** e roda direto no GitHub Pages.
 3. Acesse em: <https://leandromachado-tec.github.io/PortoSeguro/>
 
 > 💡 **Cache-busting:** todos os assets e imports internos dos módulos usam `?v=N`
-> (hoje `?v=14`). Ao alterar um CSS/JS, **aumente o número** em todos os HTMLs e
+> (hoje `?v=16`). Ao alterar um CSS/JS, **aumente o número** em todos os HTMLs e
 > nos imports para forçar a recarga nos navegadores.
 
 ---
@@ -81,6 +124,7 @@ O projeto usa o Supabase para:
 |---------|-----------|
 | 📦 **Dados** (encontros e poemas) | Tabelas `encontros` e `poemas` (leitura pública) |
 | 🗂️ **Estado do usuário** (histórico e pendentes) | Tabelas `historico` e `pendentes`, por `user_id` |
+| 📝 **Notas** (Bloco de Notas) | Tabela `notas`, por `user_id` |
 | 🖼️ **Foto de perfil** | Bucket `profile-photos` + tabela `perfil` |
 | 🔑 **Autenticação** | Google (OAuth) e e-mail/senha |
 
@@ -97,6 +141,7 @@ No **SQL Editor** do painel, execute **na ordem**:
 |-------|---------|-----------|
 | 1º | [`supabase/whitelist.sql`](supabase/whitelist.sql) | Tabela `allowed_users`, função `is_email_allowed()`, RLS, seed dos e-mails, policies restritivas e trigger em `auth.users` |
 | 2º | [`supabase/hardening.sql`](supabase/hardening.sql) | `GRANT`s por role, bucket `profile-photos`, policies de posse no Storage e policies restritivas de `user_id` |
+| 3º | [`supabase/notas.sql`](supabase/notas.sql) | Tabela `notas` do Bloco de Notas (RLS, posse + whitelist, trigger de `atualizado_em`) |
 | — | [`supabase/VERIFICACAO.sql`](supabase/VERIFICACAO.sql) | Auditoria **read-only**: confere tabelas, policies, bucket, triggers e a whitelist |
 
 > ⚠️ **No `whitelist.sql`, o seed dos e-mails vem ANTES do trigger.** Se inverter,
@@ -157,7 +202,7 @@ export const SUPABASE_CONFIG = {
 
 ### 7️⃣ Atualizar a CSP nos HTMLs
 
-Nos 5 arquivos HTML, ajuste a meta tag `Content-Security-Policy`:
+Nos 6 arquivos HTML, ajuste a meta tag `Content-Security-Policy`:
 
 ```html
 <meta http-equiv="Content-Security-Policy"
@@ -175,6 +220,18 @@ Substitua `SEU_PROJECT_REF` pelo reference do seu projeto (ex.: `abcdefghijklmno
 
 ## 🔐 Entrar e sair
 
+O menu principal fica organizado em duas partes, com um separador:
+
+| # | Item | Vai para |
+|---|------|----------|
+| 1 | 📷 **Foto de perfil** | Abre um **modal** com as duas opções (ver abaixo) |
+| 2 | 📜 **Histórico/Pendentes** | `UTILS/historico.html` |
+| 3 | 🌌 **Poemas** | `UTILS/Poemas.html` |
+| 4 | 🧰 **Ferramentas** | `UTILS/Ferramentas.html` |
+| 5 | 🌹 **Sobre** | `UTILS/Sobre.html` |
+| — | *separador* | |
+| 6 | 🔑 **Entrar** / 🚪 **Sair** | `UTILS/Login.html` ou encerra a sessão |
+
 O menu principal alterna sozinho conforme a sessão do Supabase:
 
 | Estado | Item exibido | Comportamento |
@@ -185,11 +242,33 @@ O menu principal alterna sozinho conforme a sessão do Supabase:
 Quando logado, aparece também uma faixa com o nome/e-mail do usuário logo acima
 do rodapé do menu (`#user-info`).
 
+### Modal de foto de perfil
+
+As duas ações de foto **não ficam jogadas no menu**: o item "📷 Foto de perfil"
+abre um diálogo próprio com elas.
+
+| Item do modal | Efeito |
+|---------------|--------|
+| 📷 **Adicionar foto de perfil** | Abre o seletor de arquivos (só `image/*`, até 5 MB) e salva no Supabase Storage + tabela `perfil` |
+| ✨ **Usar foto padrão** | Apaga a foto salva e restaura a marca "R + PP" |
+
+Detalhes do diálogo (`#photo-modal`):
+
+| Recurso | Detalhe |
+|---------|---------|
+| Semântica | `role="dialog"`, `aria-modal="true"`, `aria-labelledby="photo-modal-title"` |
+| Foco | Abre no botão de fechar; **trap de foco** (Tab/Shift+Tab); ao fechar, o foco volta para o item do menu |
+| Teclado | `Esc` fecha o modal — o menu continua aberto atrás dele |
+| Mouse | Clicar no fundo (fora do cartão) ou no **X** fecha o modal |
+| Leitor de tela | Com o modal aberto, o menu fica `inert` + `aria-hidden="true"` (o foco não escapa do diálogo) |
+| Scroll | A página não rola por trás (menu ou modal abertos) |
+
 | Arquivo | Responsabilidade |
 |---------|------------------|
 | `JS/script.js` | `atualizarUIAuth()` (mostra/oculta os itens) e `handleLogout()` |
+| `JS/script.js` | `abrirModalFoto()`, `fecharModalFoto()` e `handleModalFotoKeydown()` (trap de foco) |
 | `JS/data.js` | `obterUsuario()` (leitura local, sem travar a página) e `fazerLogout()` |
-| `CSS/style.css` | `.menu-item[hidden]` (o atributo `hidden` vence o `display: flex`) |
+| `CSS/style.css` | `.menu-item[hidden]` (o atributo `hidden` vence o `display: flex`), `.menu-separator` e as classes `.photo-modal*` |
 
 ---
 
@@ -243,7 +322,7 @@ dois (as outras não têm a galáxia animada).
 |---------|--------|
 | `listarPoemas()` virou *stale-while-revalidate*: devolve na hora o cache do `localStorage` (ou o `JSON/Poemas.json`, 3 KB) e revalida com o Supabase **em segundo plano** (`aoMudarPoemas()` atualiza a tela se mudar) | Poems na tela em ~290 ms, sem esperar a rede |
 | `JS/Poemas.js` carrega os poemas **em paralelo** com a whitelist (os poemas são públicos; a proteção dos dados pessoais fica no RLS) | Elimina o round-trip encadeado |
-| `defer` no script do CDN nas 5 páginas | HTML/CSS aparece na hora |
+| `defer` no script do CDN nas 6 páginas | HTML/CSS aparece na hora |
 
 ### 2️⃣ Rolagem travada (custo de GPU)
 
@@ -269,7 +348,7 @@ dois (as outras não têm a galáxia animada).
 | FCP | 192 ms | **44 ms** |
 | Poemas na tela | ~1.200 ms | **~290 ms** (1ª visita) / **~85 ms** (2ª visita) |
 | Long tasks | — | **0** |
-| Lighthouse (5 páginas) | 100 / 100 / 100 | **100 / 100 / 100** |
+| Lighthouse (6 páginas) | 100 / 100 / 100 | **100 / 100 / 100** |
 
 ---
 
@@ -278,7 +357,7 @@ dois (as outras não têm a galáxia animada).
 ## 🔘 A marca "R + PP"
 
 O círculo vermelho com **R + PP** (canto superior esquerdo) é **idêntico** em
-todas as páginas: index, histórico, poemas, sobre e login.
+todas as páginas: index, ferramentas, histórico, poemas, sobre e login.
 
 | Recurso | Detalhe |
 |---------|---------|
@@ -305,6 +384,7 @@ todas as páginas: index, histórico, poemas, sobre e login.
 | Encontros / Poemas | PostgreSQL (público) | `JSON/encontros.json`, `JSON/Poemas.json` |
 | Histórico | Tabela `historico` (por `user_id`) | `localStorage.historicoEncontros` |
 | Pendentes | Tabela `pendentes` (por `user_id`) | `localStorage.pendentesEncontros` |
+| Notas | Tabela `notas` (por `user_id`) | `localStorage.notasEncontros` |
 | Foto de perfil | Supabase Storage + tabela `perfil` | `localStorage.profilePhoto` (data URL) |
 | Auth | Supabase Auth (Google + e-mail/senha) | Não disponível |
 
@@ -329,16 +409,17 @@ Assim nenhum dado se perde silenciosamente: o aviso aparece em vez de um
 
 | Proteção | Onde | Efeito |
 |----------|------|--------|
-| RLS em todas as tabelas | `historico`, `pendentes`, `perfil` | O usuário só vê/gerencia as próprias linhas (`user_id = auth.uid()`) |
+| RLS em todas as tabelas | `historico`, `pendentes`, `perfil`, `notas` | O usuário só vê/gerencia as próprias linhas (`user_id = auth.uid()`) |
 | `GRANT`s por role | `anon` / `authenticated` | `anon` só lê `encontros`/`poemas`; `authenticated` tem DML nas tabelas pessoais — a **RLS** é quem filtra as linhas |
-| Policy `RESTRICTIVE` de posse | `historico`, `pendentes`, `perfil` | Defense in depth: mesmo que uma policy permissiva frouxa surja, ninguém toca em dados alheios |
-| Policy `RESTRICTIVE` da whitelist | `historico`, `pendentes`, `perfil` | E-mail fora da lista não lê nem grava nada |
+| Policy `RESTRICTIVE` de posse | `historico`, `pendentes`, `perfil`, `notas` | Defense in depth: mesmo que uma policy permissiva frouxa surja, ninguém toca em dados alheios |
+| Policy `RESTRICTIVE` da whitelist | `historico`, `pendentes`, `perfil`, `notas` | E-mail fora da lista não lê nem grava nada |
 | Trigger `BEFORE INSERT` | `auth.users` | Recusa a criação de contas fora da whitelist (inclusive Google OAuth no 1º login) |
 | Tabela `allowed_users` | RLS + `revoke` | Leitura só da própria linha; escrita só via `service_role` |
 | Bucket `profile-photos` | `storage.objects` | Limite de 5 MB, só imagens **no servidor**; escrita só na pasta do próprio `uid` |
 
-SQLs: [`whitelist.sql`](supabase/whitelist.sql) (whitelist) e
-[`hardening.sql`](supabase/hardening.sql) (grants + bucket + posse).
+SQLs: [`whitelist.sql`](supabase/whitelist.sql) (whitelist),
+[`hardening.sql`](supabase/hardening.sql) (grants + bucket + posse) e
+[`notas.sql`](supabase/notas.sql) (tabela do Bloco de Notas).
 Diagnóstico: [`VERIFICACAO.sql`](supabase/VERIFICACAO.sql).
 
 ### 🛡️ No front-end (camada de UX — não é a segurança real)
@@ -373,7 +454,7 @@ sistema — vale para o **Google OAuth** e para o login por **e-mail/senha**.
 | Camada | Onde | O que faz |
 |--------|------|-----------|
 | 1. UX | `JS/auth-guard.js` | Valida o e-mail logo após o OAuth retornar; se não estiver autorizado, chama `signOut()`, redireciona para `UTILS/Login.html?erro=acesso_negado` e mostra "Acesso não autorizado / E-mail não permitido" |
-| 2. **Segurança real** | RLS no banco | Policy `AS RESTRICTIVE` em `historico`, `pendentes` e `perfil`: é combinada com **AND** nas policies existentes, então uma sessão fora da whitelist não lê nem grava nada (as policies originais são preservadas) |
+| 2. **Segurança real** | RLS no banco | Policy `AS RESTRICTIVE` em `historico`, `pendentes`, `perfil` e `notas`: é combinada com **AND** nas policies existentes, então uma sessão fora da whitelist não lê nem grava nada (as policies originais são preservadas) |
 | 3. Prevenção | Trigger em `auth.users` | `BEFORE INSERT` recusa a criação de contas fora da lista — corta o problema na raiz (o Google cria o usuário no 1º login) |
 
 Além disso, `JS/data.js` só usa o Supabase para usuários autorizados
@@ -426,11 +507,13 @@ PortoSeguro/
 │   ├── historico.css       # Estilos do histórico
 │   ├── Poemas.css          # Estilos dos poemas (galáxia)
 │   ├── Sobre.css           # Estilos da página sobre
+│   ├── ferramentas.css     # Estilos do launcher de apps
 │   └── login.css           # Estilos da tela de login
 ├── JS/
 │   ├── script.js           # Lógica principal (sorteio, menu, foto)
 │   ├── historico.js        # Lógica do histórico/pendentes
 │   ├── Poemas.js           # Lógica dos poemas
+│   ├── ferramentas.js      # Launcher + calculadora + bloco de notas
 │   ├── login.js            # Lógica da tela de login (Supabase Auth)
 │   ├── sobre.js            # Lógica da página sobre
 │   ├── theme.js            # Gerenciador de tema claro/escuro
@@ -445,9 +528,11 @@ PortoSeguro/
 ├── supabase/
 │   ├── whitelist.sql       # SQL da whitelist (tabela, RLS, trigger)
 │   ├── hardening.sql       # Grants + bucket de fotos + policies de posse
+│   ├── notas.sql           # Tabela `notas` (Bloco de Notas)
 │   └── VERIFICACAO.sql     # Query read-only de auditoria das policies
 ├── UTILS/
 │   ├── Login.html          # Tela de login (Google + E-mail/Senha)
+│   ├── Ferramentas.html    # Launcher de apps (calculadora + notas)
 │   ├── historico.html      # Página de histórico/pendentes
 │   ├── Poemas.html         # Página de poemas
 │   └── Sobre.html          # Página sobre

@@ -37,6 +37,8 @@ grant select, insert, update, delete on public.historico to authenticated;
 grant select, insert, update, delete on public.pendentes to authenticated;
 -- `perfil` não tem operation de DELETE no app (a foto é removida com UPDATE)
 grant select, insert, update on public.perfil to authenticated;
+-- Bloco de notas da aba Ferramentas
+grant select, insert, update, delete on public.notas to authenticated;
 
 -- Storage: as policies do bucket já restringem tudo à pasta do próprio uid
 grant select, insert, update, delete on storage.objects to authenticated;
@@ -150,7 +152,7 @@ do $$
 declare
     tabela text;
 begin
-    foreach tabela in array array['historico', 'pendentes', 'perfil'] loop
+    foreach tabela in array array['historico', 'pendentes', 'perfil', 'notas'] loop
         if exists (
             select 1 from information_schema.tables
             where table_schema = 'public' and table_name = tabela
@@ -218,7 +220,14 @@ union all
 select 'allowed_users',
     has_table_privilege('anon','public.allowed_users','SELECT'),
     has_table_privilege('authenticated','public.allowed_users','SELECT'),
-    false, false, false;
+    false, false, false
+union all
+select 'notas',
+    has_table_privilege('anon','public.notas','SELECT'),
+    has_table_privilege('authenticated','public.notas','SELECT'),
+    has_table_privilege('authenticated','public.notas','INSERT'),
+    has_table_privilege('authenticated','public.notas','UPDATE'),
+    has_table_privilege('authenticated','public.notas','DELETE');
 
 -- 5.2) Bucket criado com os limites certos
 select id, name, public, file_size_limit, allowed_mime_types
@@ -248,7 +257,7 @@ order by cmd, policyname;
 select tablename, policyname, cmd, roles, permissive, qual, with_check
 from pg_policies
 where schemaname = 'public'
-  and tablename in ('historico', 'pendentes', 'perfil')
+  and tablename in ('historico', 'pendentes', 'perfil', 'notas')
 order by tablename, cmd, policyname;
 
 -- 5.6) Tabelas públicas expostas no schema public

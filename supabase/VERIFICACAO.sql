@@ -53,7 +53,7 @@ select '2_POLICY',
        || ' | check: ' || p.check_expr
 from p
 where (p.schemaname = 'public'
-       and p.tablename in ('historico', 'pendentes', 'perfil', 'allowed_users'))
+       and p.tablename in ('historico', 'pendentes', 'perfil', 'allowed_users', 'notas'))
    or (p.schemaname = 'storage'
        and p.tablename = 'objects')
 
@@ -73,7 +73,7 @@ select '4_TRIGGER',
        || ' | funcao=' || fn.proname
 from pg_trigger tg
 join pg_proc fn on fn.oid = tg.tgfoid
-where tg.tgname in ('trg_bloquear_cadastro_nao_autorizado', 'trg_normalizar_email_whitelist')
+where tg.tgname in ('trg_bloquear_cadastro_nao_autorizado', 'trg_normalizar_email_whitelist', 'trg_marcar_nota_atualizada')
 
 union all
 select '5_FUNCAO',
@@ -83,7 +83,7 @@ select '5_FUNCAO',
 from pg_proc fn
 join pg_namespace ns on ns.oid = fn.pronamespace
 where ns.nspname = 'public'
-  and fn.proname in ('is_email_allowed', 'bloquear_cadastro_nao_autorizado', 'normalizar_email_whitelist')
+  and fn.proname in ('is_email_allowed', 'bloquear_cadastro_nao_autorizado', 'normalizar_email_whitelist', 'marcar_nota_atualizada')
 
 union all
 select '6_WHITELIST',

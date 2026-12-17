@@ -8,7 +8,7 @@
        sempre que existir, em qualquer tela.
    ========================================================== */
 
-import { obterFotoPerfil } from './data.js?v=14';
+import { obterFotoPerfil } from './data.js?v=16';
 
 const MARCA_PADRAO = 'R + PP';
 const CHAVE_FOTO_LOCAL = 'profilePhoto';

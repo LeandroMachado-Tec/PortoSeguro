@@ -124,7 +124,7 @@ do $$
 declare
     tabela text;
 begin
-    foreach tabela in array array['historico', 'pendentes', 'perfil'] loop
+    foreach tabela in array array['historico', 'pendentes', 'perfil', 'notas'] loop
         if exists (
             select 1 from information_schema.tables
             where table_schema = 'public' and table_name = tabela

@@ -22,19 +22,21 @@ import {
     isSupabaseConfigured,
     obterUsuario,
     observarAuth
-} from './data.js?v=17';
+} from './data.js?v=18';
 
 import {
     aplicarFotoPerfilNaMarca,
     restaurarMarcaPadrao,
     carregarMarcaComFoto,
     observarMarcaCompartilhada
-} from './brand.js?v=17';
+} from './brand.js?v=18';
 
 import {
     validarSessaoAtual,
     mensagemAcessoNegado
-} from './auth-guard.js?v=17';
+} from './auth-guard.js?v=18';
+
+import { ehAdmin } from './admin-guard.js?v=18';
 
 console.log('[script.js] Imports carregados');
 
@@ -42,7 +44,11 @@ console.log('[script.js] Imports carregados');
    2. ELEMENTOS DA PÁGINA
    ========================================================== */
 
-const botoesDeCategoria = document.querySelectorAll("[data-cat]");
+/** Botões de categoria (lista viva: o admin pode criar novas categorias) */
+function botoesDeCategoria() {
+    return Array.from(document.querySelectorAll('.category-grid [data-cat]'));
+}
+
 const textoCategoriaSelecionada = document.getElementById("selected-label");
 const mensagemDeStatus = document.getElementById("status");
 const painelDeResultado = document.getElementById("result");
@@ -126,7 +132,7 @@ async function inicializar() {
             }
 
             // Migra dados locais para Supabase se necessário
-            const { migrarDadosLocalParaSupabase } = await import('./data.js?v=17');
+            const { migrarDadosLocalParaSupabase } = await import('./data.js?v=18');
             await migrarDadosLocalParaSupabase();
             // Recarrega foto do Supabase
             await carregarFotoPerfilSalva();
@@ -147,10 +153,57 @@ async function inicializar() {
 async function carregarEncontros() {
     try {
         encontrosCache = await listarEncontros();
+        sincronizarCategorias();
         atualizarMensagemDaCategoria();
     } catch (error) {
         console.error("Erro ao carregar encontros:", error);
         mensagemDeStatus.textContent = "Erro ao carregar opções. Recarregue a página.";
+    }
+}
+
+/**
+ * Cria os botões de filtro das categorias que ainda não existem na tela
+ * (o admin pode cadastrar uma categoria nova pela área de Administração).
+ * As categorias originais continuam com a ordem e o texto original.
+ */
+function sincronizarCategorias() {
+    const grid = document.querySelector('.category-grid');
+    if (!grid) return;
+
+    const existentes = new Set(botoesDeCategoria().map((botao) => botao.dataset.cat));
+
+    const novas = [];
+    for (const encontro of encontrosCache) {
+        const categoria = String(encontro?.categoria || '').trim();
+        if (!categoria || existentes.has(categoria)) continue;
+        existentes.add(categoria);
+        novas.push(categoria);
+    }
+
+    for (const categoria of novas) {
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'choice';
+        botao.dataset.cat = categoria;
+        botao.setAttribute('aria-pressed', 'false');
+
+        // Mesmo visual dos botões originais: a inicial da categoria no quadradinho
+        const icone = document.createElement('span');
+        icone.className = 'choice-icon';
+        icone.setAttribute('aria-hidden', 'true');
+        icone.textContent = categoria.charAt(0).toUpperCase();
+
+        const nome = document.createElement('span');
+        nome.className = 'choice-name';
+        nome.textContent = categoria;
+
+        const nota = document.createElement('span');
+        nota.className = 'choice-note';
+        nota.textContent = 'Categoria nova';
+
+        botao.append(icone, nome, nota);
+        botao.addEventListener('click', () => selecionarCategoria(botao));
+        grid.appendChild(botao);
     }
 }
 
@@ -180,7 +233,7 @@ function selecionarCategoria(botaoClicado) {
 }
 
 function atualizarBotoesDeCategoria() {
-    botoesDeCategoria.forEach((botao) => {
+    botoesDeCategoria().forEach((botao) => {
         const estaAtivo = botao.dataset.cat === categoriaSelecionada;
 
         botao.classList.toggle("active", estaAtivo);
@@ -404,7 +457,7 @@ async function alternarPendente() {
    7. EVENTOS
    ========================================================== */
 
-botoesDeCategoria.forEach((botao) => {
+botoesDeCategoria().forEach((botao) => {
     botao.addEventListener("click", () => selecionarCategoria(botao));
 });
 
@@ -674,9 +727,29 @@ function atualizarUIAuth() {
             : "";
     }
 
+    // O item "Administração" só aparece para contas admin
+    atualizarAcessoAdmin();
+
     // Mostra aviso se Supabase não configurado
     const supabaseWarning = document.getElementById("supabase-warning");
     if (supabaseWarning) {
         supabaseWarning.style.display = isSupabaseConfigured() ? "none" : "block";
+    }
+}
+
+/**
+ * Mostra/oculta o item "Administração" do menu.
+ * A decisão vem do banco (papel = 'admin' na whitelist).
+ */
+async function atualizarAcessoAdmin() {
+    const adminBtn = document.getElementById("admin-btn");
+    if (!adminBtn) return;
+
+    try {
+        const admin = await ehAdmin();
+        adminBtn.hidden = !admin;
+    } catch (error) {
+        console.warn('[script.js] Não foi possível verificar o perfil de admin:', error);
+        adminBtn.hidden = true;
     }
 }

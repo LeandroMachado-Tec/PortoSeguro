@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8d3544">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171514">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Área de administração do PortoSeguro: gerencie os encontros e os poemas do site.">
+    <!-- CSP: Adicione a URL do seu projeto Supabase (ex: https://abcdefgh.supabase.co) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+
+    <title>Porto Seguro | Administração</title>
+
+    <link rel="stylesheet" href="../CSS/style.css?v=18">
+    <link rel="stylesheet" href="../CSS/ferramentas.css?v=18">
+    <link rel="stylesheet" href="../CSS/admin.css?v=18">
+
+    <!-- Aplica o tema salvo antes da renderização (evita flash) -->
+    <script src="../JS/security.js?v=18"></script>
+    <script src="../JS/theme.js?v=18"></script>
+</head>
+<body>
+    <main class="date-app ferramentas-app admin-app">
+        <div class="shell shell-larga">
+            <header class="topbar">
+                <a href="../index.html" class="back-btn" aria-label="Voltar para a página inicial">
+                    <span class="back-text">Voltar</span>
+                </a>
+                <div class="brand">
+                    <span class="brand-mark" aria-hidden="true">R + PP</span>
+                    <span>Porto Seguro</span>
+                </div>
+
+                <button
+                    id="theme-toggle"
+                    type="button"
+                    class="theme-toggle"
+                    aria-label="Alternar tema claro e escuro"
+                    title="Alternar tema"
+                >
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.6 8.6 0 1 0 10.8 10.8Z" />
+                    </svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4.3" />
+                        <path d="M12 2.7v2.1M12 19.2v2.1M4.7 4.7l1.5 1.5M17.8 17.8l1.5 1.5M2.7 12h2.1M19.2 12h2.1M4.7 19.3l1.5-1.5M17.8 6.2l1.5-1.5" />
+                    </svg>
+                </button>
+            </header>
+
+            <!-- ============ TELA DE BLOQUEIO (sem permissão) ============ -->
+            <section id="admin-bloqueado" class="admin-bloqueio" hidden>
+                <p class="eyebrow">Administração</p>
+                <h1 id="admin-bloqueio-titulo" class="admin-bloqueio-titulo" tabindex="-1">Acesso restrito</h1>
+                <p id="admin-bloqueado-msg" class="intro-copy">
+                    Esta área é exclusiva para contas administradoras.
+                </p>
+                <div class="admin-bloqueio-acoes">
+                    <a id="admin-bloqueio-login" class="admin-btn admin-btn--primario" href="Login.html?erro=admin_necessario" hidden>
+                        Entrar na conta
+                    </a>
+                    <a class="admin-btn" href="../index.html">Voltar ao início</a>
+                </div>
+            </section>
+
+            <!-- ============ TELA 1: LANÇADOR DE APPS ============ -->
+            <section id="admin-intro" class="intro" hidden>
+                <p class="eyebrow">Administração</p>
+                <h1>Meus aplicativos</h1>
+                <p class="intro-copy">
+                    Gerencie o conteúdo do site. Cada app tem a sua própria tela
+                    e salva direto no banco de dados.
+                </p>
+            </section>
+
+            <div id="admin-lancador" class="lancador" hidden>
+                <ul class="apps-grid" role="list">
+                    <li class="apps-grid-item">
+                        <button
+                            type="button"
+                            class="app-tile admin-app-tile app-tile--tipos"
+                            data-app="tipos"
+                            aria-describedby="app-tipos-desc"
+                        >
+                            <span class="app-icone" aria-hidden="true">🧩</span>
+                            <span class="app-nome">Tipos de Encontro</span>
+                            <span class="app-desc" id="app-tipos-desc">
+                                Crie os tipos e escolha os campos de cada um.
+                            </span>
+                            <span id="admin-tipos-contador" class="app-badge" hidden>0</span>
+                        </button>
+                    </li>
+
+                    <li class="apps-grid-item">
+                        <button
+                            type="button"
+                            class="app-tile admin-app-tile app-tile--encontros"
+                            data-app="encontros"
+                            aria-describedby="app-encontros-desc"
+                        >
+                            <span class="app-icone" aria-hidden="true">💌</span>
+                            <span class="app-nome">Encontros</span>
+                            <span class="app-desc" id="app-encontros-desc">
+                                Adicione novos encontros, com os campos do tipo.
+                            </span>
+                            <span id="admin-encontros-contador" class="app-badge" hidden>0</span>
+                        </button>
+                    </li>
+
+                    <li class="apps-grid-item">
+                        <button
+                            type="button"
+                            class="app-tile admin-app-tile app-tile--poemas"
+                            data-app="poemas"
+                            aria-describedby="app-poemas-desc"
+                        >
+                            <span class="app-icone" aria-hidden="true">🌌</span>
+                            <span class="app-nome">Poemas</span>
+                            <span class="app-desc" id="app-poemas-desc">
+                                Adicione novos poemas ao site.
+                            </span>
+                            <span id="admin-poemas-contador" class="app-badge" hidden>0</span>
+                        </button>
+                    </li>
+                </ul>
+
+                <p class="lancador-dica">
+                    <span aria-hidden="true">💡</span>
+                    Dica: dá para abrir cada app direto pelo link
+                    <code>#tipos</code>, <code>#encontros</code> ou <code>#poemas</code>.
+                </p>
+            </div>
+
+            <!-- ============ TELA 2: APP ABERTO ============ -->
+            <section id="admin-app-aberto" class="app-aberto" hidden>
+                <div class="app-bar">
+                    <button id="admin-app-voltar" type="button" class="app-voltar">
+                        <span class="app-voltar-icone" aria-hidden="true">←</span>
+                        <span>Administração</span>
+                    </button>
+
+                    <h1 id="admin-app-titulo" class="app-bar-titulo" tabindex="-1">
+                        <span id="admin-app-titulo-icone" class="app-bar-icone" aria-hidden="true">💌</span>
+                        <span id="admin-app-titulo-texto">Encontros</span>
+                    </h1>
+
+                    <!-- Aviso visual (o texto acessível fica em #admin-encontro-status) -->
+                    <div id="admin-toast" class="admin-toast" aria-hidden="true" hidden>
+                        <span class="admin-toast-icone">✓</span>
+                        <span id="admin-toast-texto" class="admin-toast-texto">Salvo</span>
+                    </div>
+                </div>
+
+                <!-- ---------- APP: TIPOS DE ENCONTRO ---------- -->
+                <div id="admin-view-tipos" class="admin-app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Administrar tipos de encontro">
+                        <div class="ferramentas-card-head">
+                            <span class="ferramentas-badge">Só o admin grava</span>
+                        </div>
+
+                        <p class="admin-explicacao">
+                            Um <strong>Tipo de Encontro</strong> é o “clima” do encontro
+                            (Romântico, Comida, Músicas…). Cada tipo escolhe quais campos os
+                            encontros dele usam — ao criar um tipo novo, <strong>todos</strong>
+                            os campos ficam liberados.
+                        </p>
+
+                        <form id="admin-tipo-form" class="admin-form" novalidate>
+                            <div class="admin-campo admin-campo--largo">
+                                <label class="admin-label" for="admin-tipo-nome">Nome do tipo</label>
+                                <input
+                                    id="admin-tipo-nome"
+                                    class="admin-input"
+                                    type="text"
+                                    placeholder="Ex.: Aventura"
+                                    maxlength="40"
+                                    autocomplete="off"
+                                    required
+                                >
+                            </div>
+
+                            <div class="admin-campo">
+                                <label class="admin-label" for="admin-tipo-icone">Ícone do tipo</label>
+                                <input
+                                    id="admin-tipo-icone"
+                                    class="admin-input"
+                                    type="text"
+                                    placeholder="✨"
+                                    maxlength="8"
+                                    autocomplete="off"
+                                    list="admin-lista-icones"
+                                >
+                            </div>
+
+                            <div class="admin-campo">
+                                <label class="admin-label" for="admin-tipo-descricao">Descrição do tipo</label>
+                                <input
+                                    id="admin-tipo-descricao"
+                                    class="admin-input"
+                                    type="text"
+                                    placeholder="Ex.: Passeios ao ar livre"
+                                    maxlength="120"
+                                    autocomplete="off"
+                                >
+                            </div>
+
+                            <fieldset class="admin-campo admin-campo--largo admin-campos-set">
+                                <legend class="admin-label">Campos liberados para este tipo</legend>
+                                <div class="admin-campos-grid">
+                                    <label class="admin-check" for="admin-tipo-campo-duracao">
+                                        <input type="checkbox" id="admin-tipo-campo-duracao" class="admin-checkbox" checked>
+                                        <span>Duração</span>
+                                    </label>
+                                    <label class="admin-check" for="admin-tipo-campo-custo">
+                                        <input type="checkbox" id="admin-tipo-campo-custo" class="admin-checkbox" checked>
+                                        <span>Custo</span>
+                                    </label>
+                                    <label class="admin-check" for="admin-tipo-campo-link">
+                                        <input type="checkbox" id="admin-tipo-campo-link" class="admin-checkbox" checked>
+                                        <span>Link</span>
+                                    </label>
+                                    <label class="admin-check" for="admin-tipo-campo-link-texto">
+                                        <input type="checkbox" id="admin-tipo-campo-link-texto" class="admin-checkbox" checked>
+                                        <span>Texto do link</span>
+                                    </label>
+                                </div>
+                                <p class="admin-dica">
+                                    Título, descrição e ícone existem em todo encontro.
+                                </p>
+                            </fieldset>
+
+                            <div class="admin-form-rodape">
+                                <span id="admin-tipo-status" class="admin-status" role="status">
+                                    Preencha os campos e clique em “Adicionar tipo”.
+                                </span>
+                                <div class="admin-acoes">
+                                    <button id="admin-tipo-cancelar" type="button" class="admin-btn" hidden>
+                                        Cancelar edição
+                                    </button>
+                                    <button type="submit" class="admin-btn admin-btn--primario">
+                                        <span aria-hidden="true">＋</span> Adicionar tipo
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <div class="admin-lista-cabecalho">
+                            <h2 class="admin-subtitulo">Tipos cadastrados</h2>
+                            <div class="admin-busca-wrap">
+                                <label class="visually-hidden" for="admin-tipos-busca">Buscar tipos</label>
+                                <input
+                                    id="admin-tipos-busca"
+                                    class="admin-input"
+                                    type="search"
+                                    placeholder="Buscar por nome…"
+                                    autocomplete="off"
+                                >
+                            </div>
+                        </div>
+
+                        <ul id="admin-tipos-lista" class="admin-lista"></ul>
+                        <p id="admin-tipos-vazio" class="admin-vazio" hidden>
+                            Nenhum tipo cadastrado ainda.
+                        </p>
+                    </section>
+                </div>
+
+                <!-- ---------- APP: ENCONTROS ---------- -->
+                <div id="admin-view-encontros" class="admin-app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Administrar encontros">
+                        <div class="ferramentas-card-head">
+                            <span class="ferramentas-badge">Só o admin grava</span>
+                        </div>
+
+                        <form id="admin-encontro-form" class="admin-form" novalidate>
+                            <div class="admin-campo">
+                                <label class="admin-label" for="admin-encontro-categoria">Tipo de encontro</label>
+                                <select id="admin-encontro-categoria" class="admin-select"></select>
+
+                                <label class="visually-hidden" for="admin-encontro-tipo-texto">Nome do novo tipo</label>
+                                <input
+                                    id="admin-encontro-tipo-texto"
+                                    class="admin-input"
+                                    type="text"
+                                    placeholder="Ex.: Aventura"
+                                    maxlength="40"
+                                    autocomplete="off"
+                                    hidden
+                                >
+
+                                <p class="admin-dica" id="admin-encontro-dica-tipo">
+                                    Os campos do formulário seguem o tipo escolhido.
+                                </p>
+                            </div>
+
+                            <div class="admin-campo">
+                                <label class="admin-label" for="admin-encontro-icone">Ícone</label>
+                                <input
+                                    id="admin-encontro-icone"
+                                    class="admin-input"
+                                    type="text"
+                                    placeholder="💌"
+                                    maxlength="8"
+                                    autocomplete="off"
+                                    list="admin-lista-icones"
+                                >
+                                <datalist id="admin-lista-icones">
+                                    <option value="💌"></option>
+                                    <option value="🍕"></option>
+                                    <option value="🎵"></option>
+                                    <option value="🌹"></option>
+                                    <option value="🌊"></option>
+                                    <option value="🎬"></option>
+                                    <option value="📚"></option>
+                                    <option value="✨"></option>
+                                </datalist>
+                            </div>
+
+                            <div class="admin-campo admin-campo--largo">
+                                <label class="admin-label" for="admin-encontro-titulo">Título</label>
+                                <input
+                                    id="admin-encontro-titulo"
+                                    class="admin-input"
+                                    type="text"
+                                    placeholder="Ex.: Passeio ao pôr do sol"
+                                    maxlength="120"
+                                    autocomplete="off"
+                                    required
+                                >
+                            </div>
+
+                            <div class="admin-campo admin-campo--largo">
+                                <label class="admin-label" for="admin-encontro-descricao">Descrição</label>
+                                <textarea
+                                    id="admin-encontro-descricao"
+                                    class="admin-textarea"
+                                    placeholder="Do que trata esse encontro?"
+                                    rows="3"
+                                ></textarea>
+                            </div>
+
+                            <div class="admin-campo" id="admin-campo-duracao">
+                                <label class="admin-label" for="admin-encontro-duracao">Duração</label>
+                                <input
+                                    id="admin-encontro-duracao"
+                                    class="admin-input"
+                                    type="text"
+                                    placeholder="Indeterminado"
+                                    maxlength="60"
+                                    autocomplete="off"
+                                >
+                            </div>
+
+                            <div class="admin-campo" id="admin-campo-custo">
+                                <label class="admin-label" for="admin-encontro-custo">Custo</label>
+                                <input
+                                    id="admin-encontro-custo"
+                                    class="admin-input"
+                                    type="text"
+                                    placeholder="Ex.: Um abraço"
+                                    maxlength="60"
+                                    autocomplete="off"
+                                >
+                            </div>
+
+                            <div class="admin-campo" id="admin-campo-link" hidden>
+                                <label class="admin-label" for="admin-encontro-link">Link</label>
+                                <input
+                                    id="admin-encontro-link"
+                                    class="admin-input"
+                                    type="url"
+                                    placeholder="https://..."
+                                    maxlength="300"
+                                    autocomplete="off"
+                                >
+                            </div>
+
+                            <div class="admin-campo" id="admin-campo-link-texto" hidden>
+                                <label class="admin-label" for="admin-encontro-link-texto">Texto do link</label>
+                                <input
+                                    id="admin-encontro-link-texto"
+                                    class="admin-input"
+                                    type="text"
+                                    placeholder="Ex.: Ouvir no Spotify"
+                                    maxlength="60"
+                                    autocomplete="off"
+                                >
+                            </div>
+
+                            <div class="admin-form-rodape">
+                                <span id="admin-encontro-status" class="admin-status" role="status">
+                                    Preencha os campos e clique em “Adicionar”.
+                                </span>
+                                <button type="submit" class="admin-btn admin-btn--primario">
+                                    <span aria-hidden="true">＋</span> Adicionar encontro
+                                </button>
+                            </div>
+                        </form>
+
+                        <div class="admin-lista-cabecalho">
+                            <h2 class="admin-subtitulo">Encontros cadastrados</h2>
+                            <div class="admin-busca-wrap">
+                                <label class="visually-hidden" for="admin-encontros-busca">Buscar encontros</label>
+                                <input
+                                    id="admin-encontros-busca"
+                                    class="admin-input"
+                                    type="search"
+                                    placeholder="Buscar por título ou categoria…"
+                                    autocomplete="off"
+                                >
+                            </div>
+                        </div>
+
+                        <ul id="admin-encontros-lista" class="admin-lista"></ul>
+                        <p id="admin-encontros-vazio" class="admin-vazio" hidden>
+                            Nenhum encontro cadastrado ainda.
+                        </p>
+                    </section>
+                </div>
+
+                <!-- ---------- APP: POEMAS ---------- -->
+                <div id="admin-view-poemas" class="admin-app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Administrar poemas">
+                        <div class="ferramentas-card-head">
+                            <span class="ferramentas-badge">Só o admin grava</span>
+                        </div>
+
+                        <form id="admin-poema-form" class="admin-form" novalidate>
+                            <div class="admin-campo admin-campo--largo">
+                                <label class="admin-label" for="admin-poema-titulo">Título</label>
+                                <input
+                                    id="admin-poema-titulo"
+                                    class="admin-input"
+                                    type="text"
+                                    placeholder="Ex.: Nossa Estrela"
+                                    maxlength="120"
+                                    autocomplete="off"
+                                    required
+                                >
+                            </div>
+
+                            <div class="admin-campo admin-campo--largo">
+                                <label class="admin-label" for="admin-poema-texto">Texto do poema</label>
+                                <textarea
+                                    id="admin-poema-texto"
+                                    class="admin-textarea admin-textarea--alta"
+                                    placeholder="Um verso por linha:&#10;Luz do meu mundo,&#10;Estrela dos meus dias,"
+                                    rows="8"
+                                    required
+                                ></textarea>
+                                <p class="admin-dica">Cada linha vira um verso do poema.</p>
+                            </div>
+
+                            <div class="admin-campo admin-campo--largo">
+                                <label class="admin-label" for="admin-poema-frase">Frase final (opcional)</label>
+                                <input
+                                    id="admin-poema-frase"
+                                    class="admin-input"
+                                    type="text"
+                                    placeholder="A frase que aparece no final do poema"
+                                    maxlength="200"
+                                    autocomplete="off"
+                                >
+                            </div>
+
+                            <div class="admin-form-rodape">
+                                <span id="admin-poema-status" class="admin-status" role="status">
+                                    Preencha os campos e clique em “Adicionar”.
+                                </span>
+                                <button type="submit" class="admin-btn admin-btn--primario">
+                                    <span aria-hidden="true">＋</span> Adicionar poema
+                                </button>
+                            </div>
+                        </form>
+
+                        <div class="admin-lista-cabecalho">
+                            <h2 class="admin-subtitulo">Poemas cadastrados</h2>
+                            <div class="admin-busca-wrap">
+                                <label class="visually-hidden" for="admin-poemas-busca">Buscar poemas</label>
+                                <input
+                                    id="admin-poemas-busca"
+                                    class="admin-input"
+                                    type="search"
+                                    placeholder="Buscar por título…"
+                                    autocomplete="off"
+                                >
+                            </div>
+                        </div>
+
+                        <ul id="admin-poemas-lista" class="admin-lista"></ul>
+                        <p id="admin-poemas-vazio" class="admin-vazio" hidden>
+                            Nenhum poema cadastrado ainda.
+                        </p>
+                    </section>
+                </div>
+            </section>
+
+            <footer class="ferramentas-rodape">
+                <p>Área restrita a administradores <strong>— PP</strong></p>
+            </footer>
+        </div>
+    </main>
+
+    <!-- Supabase JS Client (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+    <script type="module" src="../JS/admin.js?v=18"></script>
+</body>
+</html>

@@ -8,14 +8,14 @@
  *  - Definição de nova senha (quando chega pelo link de recuperação)
  */
 
-import { getSupabaseClient, isSupabaseConfigured } from './supabase-config.js?v=17';
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=17';
+import { getSupabaseClient, isSupabaseConfigured } from './supabase-config.js?v=18';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=18';
 import {
     emailPermitido,
     encerrarSessao,
     mensagemAcessoNegado,
     validarSessaoAtual
-} from './auth-guard.js?v=17';
+} from './auth-guard.js?v=18';
 
 // ============================================================
 // ELEMENTOS DA PÁGINA
@@ -198,6 +198,11 @@ async function init() {
     const paramsUrl = new URLSearchParams(window.location.search);
     if (paramsUrl.get('erro') === 'acesso_negado') {
         mostrarMensagem(mensagemAcessoNegado(), 'error');
+    } else if (paramsUrl.get('erro') === 'admin_necessario') {
+        mostrarMensagem(
+            'Esta área é exclusiva para contas administradoras. Entre com uma conta admin.',
+            'error'
+        );
     }
 
     if (!isSupabaseConfigured()) {

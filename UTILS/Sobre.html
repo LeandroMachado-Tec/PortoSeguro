@@ -12,12 +12,12 @@
 
     <title>Porto Seguro | Sobre</title>
 
-    <link rel="stylesheet" href="../CSS/style.css?v=17">
-    <link rel="stylesheet" href="../CSS/Sobre.css?v=17">
+    <link rel="stylesheet" href="../CSS/style.css?v=18">
+    <link rel="stylesheet" href="../CSS/Sobre.css?v=18">
 
     <!-- Aplica o tema salvo antes da renderização (evita flash) -->
-    <script src="../JS/security.js?v=17"></script>
-    <script src="../JS/theme.js?v=17"></script>
+    <script src="../JS/security.js?v=18"></script>
+    <script src="../JS/theme.js?v=18"></script>
 </head>
 <body>
     <main id="sobre-app" class="date-app sobre-app">
@@ -56,7 +56,8 @@
                 </p>
             </section>
 
-            <section class="sobre-scene" role="img" aria-label="Cena do Pequeno Príncipe olhando para uma rosa azul sob uma cúpula de vidro, em um planeta pequeno sob um céu estrelado.">
+            <!-- role="img" é permitido em div (não em section) -->
+            <div class="sobre-scene" role="img" aria-label="Cena do Pequeno Príncipe olhando para uma rosa azul sob uma cúpula de vidro, em um planeta pequeno sob um céu estrelado.">
                 <div class="sobre-planet">
                     <div class="sobre-dome">
                         <svg class="sobre-rose" viewBox="0 0 120 150" xmlns="http://w3.org" aria-label="Rosa Azul">
@@ -141,7 +142,7 @@
                         <path d="M14 30 C22 36 40 36 48 30 L48 36 C40 42 22 42 14 36 Z" fill="#c04a5c" />
                     </svg>
                 </div>
-            </section>
+            </div>
 
             <section class="sobre-quote">
                 <p>
@@ -196,6 +197,6 @@
 
     <!-- Supabase JS Client (CDN) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-    <script type="module" src="../JS/sobre.js?v=17"></script>
+    <script type="module" src="../JS/sobre.js?v=18"></script>
 </body>
 </html>

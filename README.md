@@ -18,6 +18,7 @@
 
 - [✨ O que tem no site](#o-que-tem-no-site)
 - [🧰 Ferramentas](#ferramentas)
+- [🛡️ Área de administração](#área-de-administração)
 - [🚀 Deploy no GitHub Pages](#deploy-no-github-pages)
 - [☁️ Integração com o Supabase](#integração-com-o-supabase)
 - [🔐 Entrar e sair](#entrar-e-sair)
@@ -41,6 +42,7 @@
 |--------|---------|
 | 🏠 **Início** (`index.html`) | Sorteio de um "encontro" (romântico, comida, passeio ou música), menu, foto de perfil e login |
 | 🧰 **Ferramentas** (`UTILS/Ferramentas.html`) | Launcher com a **Calculadora** e o **Bloco de Notas** — cada uma abre sua própria tela |
+| 🛡️ **Administração** (`UTILS/Admin.html`) | Área **só para contas admin**: gerencia os **tipos de encontro**, os **encontros** e os **poemas** |
 | 💌 **Poemas** (`UTILS/Poemas.html`) | Galáxia animada com os poemas e as frases finais — tema claro e escuro |
 | 📜 **Histórico** (`UTILS/historico.html`) | Encontros já marcados e a lista de pendentes, por usuário |
 | 💭 **Sobre** (`UTILS/Sobre.html`) | A história do projeto |
@@ -127,6 +129,86 @@ gravação não perde nenhum caractere.
 
 ---
 
+<a id="área-de-administração"></a>
+
+## 🛡️ Área de administração
+
+A aba **Administração** (`UTILS/Admin.html`) é um launcher (igual às Ferramentas)
+com **3 aplicativos**. Ela só existe para contas **admin** — para os demais,
+o item some do menu e a página mostra "Acesso restrito".
+
+| Ícone | App | O que faz |
+|-------|-----|-----------|
+| 🧩 | **Tipos de Encontro** | Cria os "climas" do site (Romântico, Comida, Músicas…) e escolhe **quais campos** cada tipo usa |
+| 💌 | **Encontros** | Adiciona/exclui os encontros — o formulário mostra **só os campos do tipo escolhido** |
+| 🌌 | **Poemas** | Adiciona/exclui os poemas (um verso por linha) + a frase final |
+
+### Como o USER vira ADMIN
+
+| Camada | Onde | O que faz |
+|--------|------|-----------|
+| 1. UX | `JS/admin-guard.js` | Lê o papel do usuário (`public.is_admin()`) e esconde o item do menu / bloqueia a página |
+| 2. **Segurança real** | RLS no banco | Policies de escrita em `encontros`, `poemas` e `encontro_tipos` exigem `public.is_admin()` — quem não é admin **não consegue gravar**, nem forçando a URL |
+| 3. Quem promove | `supabase/admin.sql` | `update public.allowed_users set papel = 'admin' where email = '...'` (só via SQL Editor) |
+
+### Campos por tipo (a "mágica" dos tipos)
+
+Cada **Tipo de Encontro** guarda, em `encontro_tipos.campos`, quais campos os
+encontros dele usam. O formulário do app **Encontros** mostra e esconde os
+campos sozinho:
+
+| Tipo | Duração | Custo | Link | Texto do link |
+|------|:------:|:-----:|:----:|:------------:|
+| Romântico | ✅ | ✅ | — | — |
+| Comida | ✅ | ✅ | — | — |
+| Um lugar para ir | ✅ | ✅ | — | — |
+| Músicas | ✅ | — | ✅ | ✅ |
+| **Tipo novo** | ✅ | ✅ | ✅ | ✅ (todos liberados) |
+
+> ✨ Ao criar um **tipo novo**, **todos** os campos ficam liberados. A partir
+> daí os encontros daquele tipo usam a configuração salva — e o admin pode
+> mudar os campos depois em **Tipos de Encontro → Editar**.
+
+### Atalho: criar o tipo junto com o encontro
+
+No app **Encontros** o combobox tem a opção **“➕ Criar um tipo novo…”**:
+você escreve o nome, todos os campos aparecem e o tipo é criado (com todos os
+campos) no mesmo salvamento.
+
+### Categorias novas aparecem no site
+
+O `index.html` é **estático**, mas os botões de filtro são gerados a partir dos
+encontros que existem no banco: quando o admin cria um encontro de um tipo
+novo, o botão da categoria aparece automaticamente na tela inicial (sem
+rebuild, sem editar HTML).
+
+### Avisos e segurança na tela
+
+| Recurso | Detalhe |
+|---------|---------|
+| Aviso de sucesso | Selo **✓** na barra do app (some sozinho em ~3s) + status `role="status"` no rodapé do formulário |
+| Aviso de erro | Mensagem clara: erro de validação, ou "Permissão negada: sua conta não é administradora" |
+| Exclusão | Em **dois passos** ("Excluir" → "Tem certeza?") — vale para encontros, tipos e poemas |
+| Sem fallback silencioso | Diferente do `data.js`, aqui **não existe** fallback para `localStorage`: se o banco recusar, o admin vê o erro |
+
+### Arquivos da área admin
+
+| Arquivo | Responsabilidade |
+|---------|------------------|
+| `UTILS/Admin.html` | Tela (lançador + 3 apps) |
+| `CSS/admin.css` | Formulários, listas, avisos e os gradientes dos ícones |
+| `JS/admin.js` | Lançador, formulários, regras de campo por tipo e avisos |
+| `JS/admin-data.js` | Acesso ao Supabase (encontros, tipos e poemas) + tradução de erros |
+| `JS/admin-guard.js` | `ehAdmin()` / `validarAcessoAdmin()` (leem o papel do usuário) |
+| `supabase/admin.sql` | `papel` na whitelist, `is_admin()`, tabela `encontro_tipos` e as policies |
+
+> ⚠️ **Para usar a área admin é preciso rodar o SQL** (o item do menu só
+> aparece para quem tem `papel = 'admin'` no banco):
+> [`supabase/admin.sql`](supabase/admin.sql) — é **idempotente**, pode rodar
+> quantas vezes quiser.
+
+---
+
 <a id="deploy-no-github-pages"></a>
 
 ## 🚀 Deploy no GitHub Pages
@@ -138,7 +220,7 @@ O site é **100% estático** e roda direto no GitHub Pages.
 3. Acesse em: <https://leandromachado-tec.github.io/PortoSeguro/>
 
 > 💡 **Cache-busting:** todos os assets e imports internos dos módulos usam `?v=N`
-> (hoje `?v=17`). Ao alterar um CSS/JS, **aumente o número** em todos os HTMLs e
+> (hoje `?v=18`). Ao alterar um CSS/JS, **aumente o número** em todos os HTMLs e
 > nos imports para forçar a recarga nos navegadores.
 
 ---
@@ -171,6 +253,7 @@ No **SQL Editor** do painel, execute **na ordem**:
 | 1º | [`supabase/whitelist.sql`](supabase/whitelist.sql) | Tabela `allowed_users`, função `is_email_allowed()`, RLS, seed dos e-mails, policies restritivas e trigger em `auth.users` |
 | 2º | [`supabase/hardening.sql`](supabase/hardening.sql) | `GRANT`s por role, bucket `profile-photos`, policies de posse no Storage e policies restritivas de `user_id` |
 | 3º | [`supabase/notas.sql`](supabase/notas.sql) | Tabela `notas` do Bloco de Notas (RLS, posse + whitelist, trigger de `atualizado_em`) |
+| 4º | [`supabase/admin.sql`](supabase/admin.sql) | Papéis `user`/`admin`, função `is_admin()`, tabela `encontro_tipos` e policies de escrita **só para admin** |
 | — | [`supabase/VERIFICACAO.sql`](supabase/VERIFICACAO.sql) | Auditoria **read-only**: confere tabelas, policies, bucket, triggers e a whitelist |
 
 > ⚠️ **No `whitelist.sql`, o seed dos e-mails vem ANTES do trigger.** Se inverter,
@@ -231,7 +314,7 @@ export const SUPABASE_CONFIG = {
 
 ### 7️⃣ Atualizar a CSP nos HTMLs
 
-Nos 6 arquivos HTML, ajuste a meta tag `Content-Security-Policy`:
+Nos 7 arquivos HTML, ajuste a meta tag `Content-Security-Policy`:
 
 ```html
 <meta http-equiv="Content-Security-Policy"
@@ -257,9 +340,10 @@ O menu principal fica organizado em duas partes, com um separador:
 | 2 | 📜 **Histórico/Pendentes** | `UTILS/historico.html` |
 | 3 | 🌌 **Poemas** | `UTILS/Poemas.html` |
 | 4 | 🧰 **Ferramentas** | `UTILS/Ferramentas.html` |
-| 5 | 🌹 **Sobre** | `UTILS/Sobre.html` |
+| 5 | 🛡️ **Administração** | `UTILS/Admin.html` — **só aparece para contas admin** |
+| 6 | 🌹 **Sobre** | `UTILS/Sobre.html` |
 | — | *separador* | |
-| 6 | 🔑 **Entrar** / 🚪 **Sair** | `UTILS/Login.html` ou encerra a sessão |
+| 7 | 🔑 **Entrar** / 🚪 **Sair** | `UTILS/Login.html` ou encerra a sessão |
 
 O menu principal alterna sozinho conforme a sessão do Supabase:
 
@@ -377,7 +461,7 @@ dois (as outras não têm a galáxia animada).
 | FCP | 192 ms | **44 ms** |
 | Poemas na tela | ~1.200 ms | **~290 ms** (1ª visita) / **~85 ms** (2ª visita) |
 | Long tasks | — | **0** |
-| Lighthouse (6 páginas) | 100 / 100 / 100 | **100 / 100 / 100** |
+| Lighthouse (7 páginas) | 100 / 100 / 100 | **100 / 100 / 100** |
 
 ---
 
@@ -440,6 +524,8 @@ Assim nenhum dado se perde silenciosamente: o aviso aparece em vez de um
 |----------|------|--------|
 | RLS em todas as tabelas | `historico`, `pendentes`, `perfil`, `notas` | O usuário só vê/gerencia as próprias linhas (`user_id = auth.uid()`) |
 | `GRANT`s por role | `anon` / `authenticated` | `anon` só lê `encontros`/`poemas`; `authenticated` tem DML nas tabelas pessoais — a **RLS** é quem filtra as linhas |
+| Papel `user` x `admin` | `allowed_users.papel` + `public.is_admin()` | Só o admin grava em `encontros`, `poemas` e `encontro_tipos` — **no banco**, não no front |
+| Policies de escrita do admin | `encontros`, `poemas`, `encontro_tipos` | `INSERT`/`UPDATE`/`DELETE` exigem `public.is_admin()`; `anon` não tem nenhuma permissão de escrita |
 | Policy `RESTRICTIVE` de posse | `historico`, `pendentes`, `perfil`, `notas` | Defense in depth: mesmo que uma policy permissiva frouxa surja, ninguém toca em dados alheios |
 | Policy `RESTRICTIVE` da whitelist | `historico`, `pendentes`, `perfil`, `notas` | E-mail fora da lista não lê nem grava nada |
 | Trigger `BEFORE INSERT` | `auth.users` | Recusa a criação de contas fora da whitelist (inclusive Google OAuth no 1º login) |
@@ -447,8 +533,10 @@ Assim nenhum dado se perde silenciosamente: o aviso aparece em vez de um
 | Bucket `profile-photos` | `storage.objects` | Limite de 5 MB, só imagens **no servidor**; escrita só na pasta do próprio `uid` |
 
 SQLs: [`whitelist.sql`](supabase/whitelist.sql) (whitelist),
-[`hardening.sql`](supabase/hardening.sql) (grants + bucket + posse) e
-[`notas.sql`](supabase/notas.sql) (tabela do Bloco de Notas).
+[`hardening.sql`](supabase/hardening.sql) (grants + bucket + posse),
+[`notas.sql`](supabase/notas.sql) (tabela do Bloco de Notas) e
+[`admin.sql`](supabase/admin.sql) (papel `admin` + tabela `encontro_tipos` +
+policies de escrita).
 Diagnóstico: [`VERIFICACAO.sql`](supabase/VERIFICACAO.sql).
 
 ### 🛡️ No front-end (camada de UX — não é a segurança real)
@@ -456,6 +544,7 @@ Diagnóstico: [`VERIFICACAO.sql`](supabase/VERIFICACAO.sql).
 | Recurso | Detalhe |
 |---------|---------|
 | `JS/auth-guard.js` | Valida a whitelist após o OAuth e em todas as páginas protegidas; sessão não autorizada → `signOut()` + redirect + aviso |
+| `JS/admin-guard.js` | Lê o papel do usuário (`public.is_admin()`) e esconde o item "Administração" do menu / bloqueia `UTILS/Admin.html` (é só UX — a segurança real está na RLS) |
 | `JS/security.js` | Anti-clickjacking: a página se recusa a ficar dentro de `<iframe>` (`frame-ancestors` via `<meta>` é ignorado pelo navegador) |
 | CSP restrita | `script-src 'self' https://cdn.jsdelivr.net` (sem `unsafe-inline`), `style-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` |
 | SRI no CDN | `supabase-js@2.120.0` fixado com `integrity="sha256-..."` + `crossorigin="anonymous"` + `referrerpolicy="no-referrer"` |
@@ -537,6 +626,7 @@ PortoSeguro/
 │   ├── Poemas.css          # Estilos dos poemas (galáxia)
 │   ├── Sobre.css           # Estilos da página sobre
 │   ├── ferramentas.css     # Estilos do launcher de apps
+│   ├── admin.css           # Estilos da área de administração
 │   └── login.css           # Estilos da tela de login
 ├── JS/
 │   ├── script.js           # Lógica principal (sorteio, menu, foto)
@@ -548,6 +638,9 @@ PortoSeguro/
 │   ├── theme.js            # Gerenciador de tema claro/escuro
 │   ├── brand.js            # Marca "R + PP" compartilhada + foto de perfil
 │   ├── auth-guard.js       # Whitelist de e-mails (valida o acesso)
+│   ├── admin-guard.js      # Papel user x admin (esconde/bloqueia a área admin)
+│   ├── admin.js            # Área admin: tipos, encontros e poemas
+│   ├── admin-data.js       # Acesso ao Supabase da área admin (sem fallback local)
 │   ├── security.js         # Anti-clickjacking (frame-buster)
 │   ├── supabase-config.js  # Configuração do Supabase
 │   └── data.js             # Camada de abstração de dados
@@ -558,10 +651,12 @@ PortoSeguro/
 │   ├── whitelist.sql       # SQL da whitelist (tabela, RLS, trigger)
 │   ├── hardening.sql       # Grants + bucket de fotos + policies de posse
 │   ├── notas.sql           # Tabela `notas` (Bloco de Notas)
+│   ├── admin.sql           # Papel admin + tipos de encontro + policies de escrita
 │   └── VERIFICACAO.sql     # Query read-only de auditoria das policies
 ├── UTILS/
 │   ├── Login.html          # Tela de login (Google + E-mail/Senha)
 │   ├── Ferramentas.html    # Launcher de apps (calculadora + notas)
+│   ├── Admin.html          # Área admin (tipos + encontros + poemas)
 │   ├── historico.html      # Página de histórico/pendentes
 │   ├── Poemas.html         # Página de poemas
 │   └── Sobre.html          # Página sobre

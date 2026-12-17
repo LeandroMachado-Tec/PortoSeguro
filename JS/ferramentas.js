@@ -11,9 +11,9 @@ import {
     salvarNota,
     removerNota,
     usuarioComAcesso
-} from './data.js?v=16';
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=16';
-import { validarSessaoAtual } from './auth-guard.js?v=16';
+} from './data.js?v=17';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=17';
+import { validarSessaoAtual } from './auth-guard.js?v=17';
 
 // Marca "R + PP" compartilhada
 carregarMarcaComFoto();
@@ -509,6 +509,10 @@ const notasConteudo = document.getElementById('notas-conteudo');
 const notasStatus = document.getElementById('notas-status');
 const notasAviso = document.getElementById('notas-aviso');
 const notasVazio = document.getElementById('notas-vazio');
+const notasToast = document.getElementById('notas-toast');
+const notasToastTexto = document.getElementById('notas-toast-texto');
+const notasToastIcone = document.querySelector('.notas-toast-icone');
+const notasEditor = document.querySelector('.notas-editor');
 const notaNovaBotao = document.getElementById('nota-nova');
 const notaSalvarBotao = document.getElementById('nota-salvar');
 const notaExcluirBotao = document.getElementById('nota-excluir');
@@ -516,12 +520,68 @@ const notaExcluirBotao = document.getElementById('nota-excluir');
 const notas = {
     itens: [],
     ativaId: null,
-    suja: false,
     timer: null,
     logged: false
 };
 
 const ATRASO_AUTOSAVE = 700;
+
+/* ---------- Indicador de status + aviso flutuante ---------- */
+
+function definirStatus(texto, estado = '') {
+    if (!notasStatus) return;
+
+    notasStatus.textContent = texto;
+    notasStatus.classList.remove('is-salvando', 'is-salvo', 'is-erro');
+
+    if (estado) notasStatus.classList.add(`is-${estado}`);
+}
+
+let notasToastTimer = null;
+
+function mostrarToast(mensagem, estado = '') {
+    if (!notasToast) return;
+
+    if (notasToastTexto) notasToastTexto.textContent = mensagem;
+    if (notasToastIcone) notasToastIcone.textContent = estado === 'erro' ? '!' : '✓';
+
+    notasToast.classList.remove('is-erro');
+    if (estado) notasToast.classList.add(`is-${estado}`);
+
+    // Reinicia a transição de entrada (força o recálculo de estilo)
+    notasToast.classList.remove('is-visible');
+    notasToast.hidden = false;
+    void notasToast.offsetWidth;
+    notasToast.classList.add('is-visible');
+
+    // Cancela qualquer ocultação pendente (inclusive a do fade-out anterior)
+    if (notasToastTimer) {
+        clearTimeout(notasToastTimer);
+        notasToastTimer = null;
+    }
+
+    notasToastTimer = setTimeout(() => {
+        notasToast.classList.remove('is-visible');
+
+        notasToastTimer = setTimeout(() => {
+            notasToast.hidden = true;
+            notasToastTimer = null;
+        }, 220);
+    }, 2600);
+}
+
+function piscarBotaoSalvo() {
+    if (!notaSalvarBotao) return;
+
+    const textoOriginal = notaSalvarBotao.textContent;
+    notaSalvarBotao.textContent = 'Salvo ✓';
+    notaSalvarBotao.classList.add('is-confirmado');
+
+    setTimeout(() => {
+        notaSalvarBotao.textContent = textoOriginal;
+        notaSalvarBotao.classList.remove('is-confirmado');
+    }, 1500);
+}
 
 /* ---------- Renderização ---------- */
 
@@ -624,15 +684,15 @@ function renderizarEditor() {
     if (!temNota) {
         notasTitulo.value = '';
         notasConteudo.value = '';
-        notasStatus.textContent = 'Selecione uma nota para editar.';
+        definirStatus('Selecione uma nota para editar.');
         return;
     }
 
     notasTitulo.value = nota.titulo || '';
     notasConteudo.value = nota.conteudo || '';
 
-    if (!notas.suja) {
-        notasStatus.textContent = `Salvo ${formatarData(nota.atualizado_em) || 'agora'}`;
+    if (!nota.suja) {
+        definirStatus(`Salvo ${formatarData(nota.atualizado_em) || 'agora'}`, 'salvo');
     }
 }
 
@@ -644,14 +704,16 @@ function renderizarTudo() {
 
 /* ---------- Ações ---------- */
 
-function selecionarNota(id) {
+async function selecionarNota(id) {
     if (notas.ativaId === id) return;
 
     // Salva a nota atual antes de trocar (evita perder edição)
-    salvarNotaAtiva(true);
+    await salvarNotaAtiva(false, null, true);
+
+    // O usuário pode ter clicado em outra nota durante o salvamento
+    if (notas.ativaId === id) return;
 
     notas.ativaId = id;
-    notas.suja = false;
     renderizarTudo();
 }
 
@@ -661,6 +723,8 @@ function criarNota() {
         // id temporário: ainda não existe no banco (vira UUID ao salvar)
         id: `pendente-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         nova: true,
+        suja: true,
+        salvando: false,
         titulo: 'Nova nota',
         conteudo: '',
         criado_em: agora,
@@ -669,72 +733,148 @@ function criarNota() {
 
     notas.itens.unshift(nova);
     notas.ativaId = nova.id;
-    notas.suja = true;
     renderizarTudo();
+
+    // Grava a nova nota automaticamente (e mostra "Salvando...")
+    agendarSalvamento();
 
     notasTitulo.focus();
     notasTitulo.select();
 }
 
-async function salvarNotaAtiva(imediato = false) {
-    const nota = notaAtiva();
-    if (!nota || !notas.suja) return;
+/* Grava uma nota no banco (Supabase ou localStorage).
+   Cada nota tem a própria flag "suja": assim uma edição nunca é perdida
+   ao trocar de nota no meio de uma gravação. */
+async function gravarNota(nota) {
+    const idAntes = nota.id;
+    let resultado = { success: false };
 
-    if (notas.timer) {
-        clearTimeout(notas.timer);
-        notas.timer = null;
+    try {
+        resultado = await salvarNota({
+            id: nota.nova ? null : nota.id,
+            titulo: (nota.titulo || '').trim() || 'Sem título',
+            conteudo: nota.conteudo || ''
+        }) || { success: false };
+    } catch (erro) {
+        console.error('Erro ao salvar nota:', erro);
     }
 
-    nota.titulo = notasTitulo.value.trim() || 'Sem título';
-    nota.conteudo = notasConteudo.value;
-    notas.suja = false;
-
-    notasStatus.textContent = 'Salvando...';
-
-    const resultado = await salvarNota({
-        id: nota.nova ? null : nota.id,
-        titulo: nota.titulo,
-        conteudo: nota.conteudo
-    });
-
-    if (!resultado.success) {
-        notas.suja = true;
-        notasStatus.textContent = 'Não foi possível salvar.';
-        return;
-    }
+    // Liberado antes de resolver a promessa (para que a próxima rodada comece)
+    nota.salvando = false;
 
     // O Supabase devolve o id real (uuid) - guarda para os próximos salvamentos
     if (resultado.nota && resultado.nota.id) {
         nota.id = resultado.nota.id;
         nota.nova = false;
-        notas.ativaId = nota.id;
+
+        // Só troca a nota ativa se ela ainda for a nota que acabou de ser salva
+        if (notas.ativaId === idAntes) notas.ativaId = nota.id;
     }
 
     if (resultado.nota && resultado.nota.atualizado_em) {
         nota.atualizado_em = resultado.nota.atualizado_em;
     }
 
-    if (resultado.origem === 'supabase') {
-        notasStatus.textContent = `Salvo na sua conta ${formatarData(nota.atualizado_em) || ''}`.trim();
-        mostrarAviso(false);
-    } else {
-        notasStatus.textContent = 'Salvo só neste navegador';
-        mostrarAviso(notas.logged);
+    if (!resultado.success) {
+        nota.suja = true;
     }
+
+    return resultado;
+}
+
+/**
+ * Salva a nota ativa.
+ * @param {boolean} imediato - true quando o usuário pediu para salvar (botão/Ctrl+S)
+ * @param {Object|null} notaAlvo - nota específica (usado nas gravações encadeadas)
+ * @param {boolean} avisar - true para mostrar o aviso flutuante "Nota salva"
+ */
+async function salvarNotaAtiva(imediato = false, notaAlvo = null, avisar = false) {
+    const nota = notaAlvo || notaAtiva();
+    if (!nota) return;
+
+    if (notas.timer) {
+        clearTimeout(notas.timer);
+        notas.timer = null;
+    }
+
+    // Já está gravando esta nota: espera terminar e grava o texto mais recente
+    if (nota.salvando) {
+        nota.suja = true;
+
+        try {
+            await nota.promessa;
+        } catch (erro) {
+            /* erro já tratado em gravarNota */
+        }
+
+        if (!nota.suja) return;
+        return salvarNotaAtiva(imediato, nota, avisar);
+    }
+
+    // Nada novo para gravar
+    if (!nota.suja) {
+        if (imediato) {
+            piscarBotaoSalvo();
+            mostrarToast('Nota já está salva');
+        }
+        return;
+    }
+
+    nota.suja = false;
+    nota.salvando = true;
+
+    const promessa = gravarNota(nota);
+    nota.promessa = promessa;
+
+    const resultado = await promessa;
+
+    const ativa = notas.ativaId === nota.id;
 
     renderizarLista();
     atualizarBadge();
 
     // Só redesenha o editor se a nota salva ainda for a que está aberta
     // (evita sobrescrever o texto que o usuário começou a digitar em outra nota)
-    if (nota.id === notas.ativaId) {
+    if (ativa && !nota.suja) {
         renderizarEditor();
     }
+
+    if (!resultado.success) {
+        if (ativa) {
+            definirStatus('Não foi possível salvar.', 'erro');
+            mostrarToast('Falha ao salvar a nota', 'erro');
+        }
+        return;
+    }
+
+    // O usuário digitou durante a gravação: salva de novo com o texto mais recente
+    if (nota.suja) {
+        if (ativa) definirStatus('Salvando...', 'salvando');
+        return salvarNotaAtiva(imediato, nota, avisar);
+    }
+
+    // A nota salva não é a que está aberta: não mexe no status da tela
+    if (!ativa) return;
+
+    if (resultado.origem === 'supabase') {
+        definirStatus(`Salvo na sua conta ${formatarData(nota.atualizado_em) || ''}`.trim(), 'salvo');
+        mostrarAviso(false);
+        if (avisar) mostrarToast('Nota salva na sua conta');
+    } else {
+        definirStatus('Salvo só neste navegador', 'salvo');
+        mostrarAviso(notas.logged);
+        if (avisar) mostrarToast('Nota salva (só neste navegador)');
+    }
+
+    if (imediato) piscarBotaoSalvo();
 }
 
 function agendarSalvamento() {
-    notas.suja = true;
-    notasStatus.textContent = 'Salvando...';
+    const nota = notaAtiva();
+    if (!nota) return;
+
+    nota.suja = true;
+    definirStatus('Salvando...', 'salvando');
 
     if (notas.timer) clearTimeout(notas.timer);
     notas.timer = setTimeout(() => salvarNotaAtiva(), ATRASO_AUTOSAVE);
@@ -773,7 +913,7 @@ async function excluirNota() {
 
     notas.itens = notas.itens.filter((n) => n.id !== nota.id);
     notas.ativaId = notas.itens.length > 0 ? notas.itens[0].id : null;
-    notas.suja = false;
+    nota.suja = false;
 
     renderizarTudo();
 }
@@ -786,7 +926,7 @@ function mostrarAviso(mostrar) {
 /* ---------- Eventos ---------- */
 
 notaNovaBotao?.addEventListener('click', criarNota);
-notaSalvarBotao?.addEventListener('click', () => salvarNotaAtiva(true));
+notaSalvarBotao?.addEventListener('click', () => salvarNotaAtiva(true, null, true));
 notaExcluirBotao?.addEventListener('click', excluirNota);
 notasBusca?.addEventListener('input', renderizarLista);
 
@@ -813,11 +953,46 @@ notasTitulo?.addEventListener('keydown', (evento) => {
     }
 });
 
+/* Salva ao sair do campo (blur).
+   Se o foco continuar dentro do editor (ex.: do título para o conteúdo),
+   não salva — evita gravações desnecessárias. */
+notasEditor?.addEventListener('focusout', (evento) => {
+    const proximo = evento.relatedTarget;
+
+    if (proximo && notasEditor.contains(proximo)) return;
+
+    // Os botões de ação cuidam do próprio salvamento
+    if (proximo === notaSalvarBotao || proximo === notaExcluirBotao) return;
+
+    const nota = notaAtiva();
+    if (!nota || !nota.suja) return;
+
+    salvarNotaAtiva(false, null, true);
+});
+
+/* Salva quando a aba perde o foco ou a página é fechada
+   (não dá pra esperar a resposta do Supabase nesses casos, mas tentamos) */
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') return;
+
+    const nota = notaAtiva();
+    if (!nota || !nota.suja) return;
+
+    salvarNotaAtiva();
+});
+
+window.addEventListener('pagehide', () => {
+    const nota = notaAtiva();
+    if (!nota || !nota.suja) return;
+
+    salvarNotaAtiva();
+});
+
 // Ctrl/Cmd + S salva
 document.addEventListener('keydown', (evento) => {
     if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 's') {
         evento.preventDefault();
-        salvarNotaAtiva(true);
+        salvarNotaAtiva(true, null, true);
     }
 });
 
@@ -840,20 +1015,26 @@ async function carregarNotas() {
         notas.logged = Boolean(usuario);
 
         const lista = await obterNotas();
-        notas.itens = Array.isArray(lista) ? lista : [];
+        notas.itens = (Array.isArray(lista) ? lista : []).map((nota) => ({
+            ...nota,
+            suja: false,
+            salvando: false
+        }));
         notas.ativaId = notas.itens.length > 0 ? notas.itens[0].id : null;
 
         renderizarTudo();
 
         if (!notas.logged) {
             mostrarAviso(false);
-            notasStatus.textContent = notas.itens.length > 0
-                ? 'Salvo só neste navegador (entre na sua conta para salvar na nuvem)'
-                : 'Entre na sua conta para salvar suas notas na nuvem.';
+            definirStatus(
+                notas.itens.length > 0
+                    ? 'Salvo só neste navegador (entre na sua conta para salvar na nuvem)'
+                    : 'Entre na sua conta para salvar suas notas na nuvem.'
+            );
         }
     } catch (erro) {
         console.error('Erro ao carregar notas:', erro);
-        notasStatus.textContent = 'Não foi possível carregar as notas.';
+        definirStatus('Não foi possível carregar as notas.', 'erro');
     }
 }
 

@@ -5,8 +5,8 @@
    garantindo o mesmo visual e a mesma foto em qualquer tela.
    ========================================================== */
 
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=16';
-import { validarSessaoAtual } from './auth-guard.js?v=16';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=17';
+import { validarSessaoAtual } from './auth-guard.js?v=17';
 
 carregarMarcaComFoto();
 observarMarcaCompartilhada();

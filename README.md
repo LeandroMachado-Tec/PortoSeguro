@@ -73,6 +73,34 @@ ficar tudo empilhado na mesma página.
 | 🧮 | **Calculadora** | Cálculos com `+ − × ÷`, parênteses, porcentagem (`200 + 10%` = 220), inversão de sinal (`±`) e histórico visual da expressão. Funciona pelo mouse **e** pelo teclado. Não usa rede nem salva nada. |
 | 📝 | **Bloco de Notas** | Notas pessoais com título e conteúdo, salvamento automático, busca, exclusão com confirmação em dois passos e contador no ícone. |
 
+### Como o Bloco de Notas salva
+
+| Momento | O que acontece |
+|---------|----------------|
+| Você digita | A nota é gravada **1 segundo depois** (debounce de 700 ms) |
+| Você **sai do campo** (blur) | Grava na hora, sem esperar o debounce |
+| Você troca de nota | A nota atual é salva **antes** da troca (nada se perde) |
+| Você sai da aba / fecha a página | Tenta gravar a edição pendente |
+| `Ctrl + S` ou botão **Salvar** | Grava na hora e confirma com "Salvo ✓" |
+
+Cada nota tem a **própria** flag de "não salva" — trocar de nota no meio de uma
+gravação não perde nenhum caractere.
+
+### Avisos de salvamento
+
+| Indicador | Onde aparece | Quando |
+|-----------|--------------|--------|
+| **⟳ Salvando…** | Rodapé do editor | Enquanto a gravação está em andamento (com spinner) |
+| **✓ Salvo 12:34** / **✓ Salvo na sua conta 12:34** | Rodapé do editor | Gravação concluída (verde, com check) |
+| **✓ Nota salva (só neste navegador)** | Barra do app (canto superior direito) | Confirmação na hora ao sair do campo, apertar **Salvar** ou trocar de nota |
+| **! Não foi possível salvar** | Rodapé do editor + barra do app | A gravação falhou (a edição fica pendente para tentar de novo) |
+
+> O rodapé do editor é uma região `role="status"`: leitores de tela anunciam
+> "Salvo…" a cada gravação. O aviso da barra do app é apenas visual
+> (`aria-hidden`) e some sozinho depois de ~3 segundos.
+> Durante a digitação (salvamento automático) o aviso **não** aparece — só o
+> rodapé muda, para não atrapalhar enquanto se escreve.
+
 ### Como navegar
 
 | Ação | Resultado |
@@ -87,9 +115,10 @@ ficar tudo empilhado na mesma página.
 | Item | Detalhe |
 |------|---------|
 | `JS/ferramentas.js` | Launcher (hash + `history.pushState`), calculadora (parser próprio, **sem `eval()`**) e bloco de notas |
-| `CSS/ferramentas.css` | Ícones em gradiente, layout responsivo e `prefers-reduced-motion` |
+| `CSS/ferramentas.css` | Ícones em gradiente, layout responsivo, estados do indicador de salvamento e `prefers-reduced-motion` |
 | Parser da calculadora | Tokenizador + avaliador próprio: aceita `+ − × ÷ %` e `( )`, respeita precedência e protege a divisão por zero |
 | Persistência das notas | Tabela `notas` no Supabase (por `user_id`) ou `localStorage.notasEncontros` como fallback, com aviso visível na tela |
+| Salvamento das notas | Debounce de 700 ms + gravação no blur, na troca de nota e ao sair da aba; cada nota tem flag própria de "não salva" |
 | Acessibilidade | Foco gerenciado na troca de tela, `aria-live` no visor da calculadora, navegação completa por teclado e Lighthouse 100/100/100 |
 
 > 💡 O Bloco de Notas precisa da tabela `notas` no Supabase para salvar na nuvem.
@@ -109,7 +138,7 @@ O site é **100% estático** e roda direto no GitHub Pages.
 3. Acesse em: <https://leandromachado-tec.github.io/PortoSeguro/>
 
 > 💡 **Cache-busting:** todos os assets e imports internos dos módulos usam `?v=N`
-> (hoje `?v=16`). Ao alterar um CSS/JS, **aumente o número** em todos os HTMLs e
+> (hoje `?v=17`). Ao alterar um CSS/JS, **aumente o número** em todos os HTMLs e
 > nos imports para forçar a recarga nos navegadores.
 
 ---

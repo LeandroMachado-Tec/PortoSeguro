@@ -12,12 +12,12 @@
 
     <title>Porto Seguro | Ferramentas</title>
 
-    <link rel="stylesheet" href="../CSS/style.css?v=16">
-    <link rel="stylesheet" href="../CSS/ferramentas.css?v=16">
+    <link rel="stylesheet" href="../CSS/style.css?v=17">
+    <link rel="stylesheet" href="../CSS/ferramentas.css?v=17">
 
     <!-- Aplica o tema salvo antes da renderização (evita flash) -->
-    <script src="../JS/security.js?v=16"></script>
-    <script src="../JS/theme.js?v=16"></script>
+    <script src="../JS/security.js?v=17"></script>
+    <script src="../JS/theme.js?v=17"></script>
 </head>
 <body>
     <main class="date-app ferramentas-app">
@@ -111,6 +111,12 @@
                         <span id="app-titulo-icone" class="app-bar-icone" aria-hidden="true">🧮</span>
                         <span id="app-titulo-texto">Calculadora</span>
                     </h1>
+
+                    <!-- Aviso visual de "nota salva" (o texto acessível fica em #notas-status) -->
+                    <div id="notas-toast" class="notas-toast" aria-hidden="true" hidden>
+                        <span class="notas-toast-icone">✓</span>
+                        <span id="notas-toast-texto" class="notas-toast-texto">Nota salva</span>
+                    </div>
                 </div>
 
                 <!-- ---------- CALCULADORA ---------- -->
@@ -195,6 +201,11 @@
                             </div>
 
                             <div class="notas-editor">
+                                <p class="notas-dica">
+                                    Salvo automático: a nota é gravada 1 segundo depois da digitação
+                                    e também assim que você sai do campo.
+                                </p>
+
                                 <label class="notas-label" for="notas-titulo">Título</label>
                                 <input
                                     id="notas-titulo"
@@ -243,6 +254,6 @@
 
     <!-- Supabase JS Client (CDN) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-    <script type="module" src="../JS/ferramentas.js?v=16"></script>
+    <script type="module" src="../JS/ferramentas.js?v=17"></script>
 </body>
 </html>

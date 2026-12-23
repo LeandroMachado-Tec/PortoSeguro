@@ -26,7 +26,7 @@ import {
     nomeComData,
     limitar,
     clonar
-} from './estudio-comum.js?v=19';
+} from './estudio-comum.js?v=20';
 
 // ============================================================
 // CATÁLOGOS

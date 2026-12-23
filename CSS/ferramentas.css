@@ -149,6 +149,10 @@ a.app-tile:hover {
     background: linear-gradient(150deg, #f3b0a2 0%, #d97b86 55%, #8d3544 100%);
 }
 
+.app-tile--calendario .app-icone {
+    background: linear-gradient(150deg, #f7c98f 0%, #d97b86 52%, #6f4a8f 100%);
+}
+
 /* ---------- Nome e descrição ---------- */
 
 .app-nome {

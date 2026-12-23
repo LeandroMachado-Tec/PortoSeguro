@@ -8,12 +8,12 @@
  * Todas as funções retornam Promises para consistência.
  */
 
-import { getSupabaseClient, isSupabaseConfigured as checkSupabaseConfigured, SUPABASE_CONFIG } from './supabase-config.js?v=19';
+import { getSupabaseClient, isSupabaseConfigured as checkSupabaseConfigured, SUPABASE_CONFIG } from './supabase-config.js?v=20';
 import {
     emailPermitido,
     encerrarSessao,
     mensagemAcessoNegado
-} from './auth-guard.js?v=19';
+} from './auth-guard.js?v=20';
 
 // Re-export isSupabaseConfigured for other modules
 export function isSupabaseConfigured() {
@@ -29,6 +29,7 @@ const STORAGE_KEYS = {
     HISTORICO: 'historicoEncontros',
     PENDENTES: 'pendentesEncontros',
     NOTAS: 'notasEncontros',
+    EVENTOS: 'eventosCalendario',
     PROFILE_PHOTO: 'profilePhoto'
 };
 
@@ -1085,6 +1086,247 @@ export async function removerNota(notaId) {
         return { success: true, error: null, origem: 'local' };
     } catch (error) {
         console.error('Erro ao remover nota do localStorage:', error);
+        return { success: false, error, origem: 'local' };
+    }
+}
+
+// ============================================================
+// CALENDÁRIO (COMPROMISSOS)
+// ============================================================
+
+// De onde vieram os eventos da última operação: 'supabase' | 'local'.
+// O app usa isso para avisar o usuário quando o Supabase não responde
+// (nada é gravado em silêncio só no navegador).
+let ultimaOrigemEventos = 'supabase';
+
+/**
+ * Origem da última leitura/gravação de compromissos.
+ * @returns {'supabase'|'local'}
+ */
+export function origemEventos() {
+    return ultimaOrigemEventos;
+}
+
+/**
+ * Lê os eventos do localStorage (sem tocar no Supabase).
+ * Usado como fallback quando o banco não responde.
+ * @returns {Array<Object>}
+ */
+function obterEventosLocais() {
+    try {
+        const stored = localStorage.getItem(STORAGE_KEYS.EVENTOS);
+        const eventos = stored ? JSON.parse(stored) : [];
+        return Array.isArray(eventos) ? eventos : [];
+    } catch (error) {
+        console.error('Erro ao ler eventos do localStorage:', error);
+        return [];
+    }
+}
+
+/** Normaliza um registro vindo do banco/local para o formato do app */
+function normalizarEvento(item) {
+    return {
+        id: item.id,
+        titulo: item.titulo || 'Sem título',
+        data: item.data || '',
+        inicio: item.inicio || null,
+        fim: item.fim || null,
+        dia_inteiro: Boolean(item.dia_inteiro),
+        descricao: item.descricao || '',
+        categoria: item.categoria || 'pessoal',
+        cor: item.cor || '#c56d7c',
+        criado_em: item.criado_em,
+        atualizado_em: item.atualizado_em
+    };
+}
+
+/**
+ * Obtém os compromissos do usuário atual (só os próprios, via RLS).
+ * @returns {Promise<Array<Object>>}
+ */
+export async function obterEventos() {
+    const supabase = getSupabaseClient();
+    const user = await usuarioComAcesso();
+
+    if (supabase && user) {
+        try {
+            const { data, error } = await supabase
+                .from('eventos')
+                .select('*')
+                .eq('user_id', user.id)
+                .order('data', { ascending: true })
+                .order('inicio', { ascending: true, nullsFirst: false });
+
+            if (error) throw error;
+            ultimaOrigemEventos = 'supabase';
+            return (data || []).map(normalizarEvento);
+        } catch (error) {
+            console.warn('Erro ao buscar eventos no Supabase, usando localStorage:', error);
+        }
+    }
+
+    // Fallback: localStorage
+    ultimaOrigemEventos = 'local';
+    return obterEventosLocais();
+}
+
+/**
+ * Salva (cria ou atualiza) um compromisso do usuário.
+ * @param {Object} evento - {id?, titulo, data, inicio, fim, dia_inteiro, descricao, categoria, cor}
+ * @returns {Promise<{success: boolean, error: Error|null, origem: 'supabase'|'local', evento: Object|null}>}
+ */
+export async function salvarEvento(evento) {
+    const supabase = getSupabaseClient();
+    const user = await usuarioComAcesso();
+
+    const titulo = String(evento.titulo || '').trim();
+    const data = String(evento.data || '');
+    const diaInteiro = Boolean(evento.dia_inteiro);
+    const inicio = diaInteiro ? null : (evento.inicio || null);
+    const fim = diaInteiro ? null : (evento.fim || null);
+    const descricao = String(evento.descricao || '');
+    const categoria = String(evento.categoria || 'pessoal');
+    const cor = String(evento.cor || '#c56d7c');
+    const id = evento.id || null;
+
+    if (supabase && user) {
+        try {
+            const payload = {
+                user_id: user.id,
+                titulo,
+                data,
+                inicio,
+                fim,
+                dia_inteiro: diaInteiro,
+                descricao,
+                categoria,
+                cor
+            };
+
+            let eventoSalvo = null;
+
+            if (id && !String(id).startsWith('local-')) {
+                const { data: row, error } = await supabase
+                    .from('eventos')
+                    .update(payload)
+                    .eq('id', id)
+                    .eq('user_id', user.id)
+                    .select()
+                    .maybeSingle();
+
+                if (error) throw error;
+                eventoSalvo = row;
+            } else {
+                const { data: row, error } = await supabase
+                    .from('eventos')
+                    .insert(payload)
+                    .select()
+                    .maybeSingle();
+
+                if (error) throw error;
+                eventoSalvo = row;
+            }
+
+            if (!eventoSalvo) throw new Error('Evento não encontrado ou não permitido');
+
+            ultimaOrigemEventos = 'supabase';
+            return {
+                success: true,
+                error: null,
+                origem: 'supabase',
+                evento: normalizarEvento(eventoSalvo)
+            };
+        } catch (error) {
+            console.warn('Erro ao salvar evento no Supabase, usando localStorage:', error);
+        }
+    }
+
+    // Fallback: localStorage
+    try {
+        const eventos = obterEventosLocais();
+        const agora = new Date().toISOString();
+
+        if (id) {
+            const indice = eventos.findIndex((e) => e.id === id);
+            if (indice >= 0) {
+                eventos[indice] = {
+                    ...eventos[indice],
+                    titulo, data, inicio, fim,
+                    dia_inteiro: diaInteiro, descricao, categoria, cor,
+                    atualizado_em: agora
+                };
+                localStorage.setItem(STORAGE_KEYS.EVENTOS, JSON.stringify(eventos));
+                ultimaOrigemEventos = 'local';
+                return {
+                    success: true,
+                    error: null,
+                    origem: 'local',
+                    evento: normalizarEvento(eventos[indice])
+                };
+            }
+        }
+
+        const novo = {
+            id: id || `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            titulo,
+            data,
+            inicio,
+            fim,
+            dia_inteiro: diaInteiro,
+            descricao,
+            categoria,
+            cor,
+            criado_em: agora,
+            atualizado_em: agora
+        };
+
+        eventos.push(novo);
+        eventos.sort((a, b) =>
+            String(a.data).localeCompare(String(b.data)) ||
+            String(a.inicio || '').localeCompare(String(b.inicio || ''))
+        );
+        localStorage.setItem(STORAGE_KEYS.EVENTOS, JSON.stringify(eventos));
+        ultimaOrigemEventos = 'local';
+        return { success: true, error: null, origem: 'local', evento: normalizarEvento(novo) };
+    } catch (error) {
+        console.error('Erro ao salvar evento no localStorage:', error);
+        return { success: false, error, origem: 'local', evento: null };
+    }
+}
+
+/**
+ * Remove um compromisso do usuário.
+ * @param {string} eventoId
+ * @returns {Promise<{success: boolean, error: Error|null, origem: 'supabase'|'local'}>}
+ */
+export async function removerEvento(eventoId) {
+    const supabase = getSupabaseClient();
+    const user = await usuarioComAcesso();
+
+    if (supabase && user && !String(eventoId).startsWith('local-')) {
+        try {
+            const { error } = await supabase
+                .from('eventos')
+                .delete()
+                .eq('id', eventoId)
+                .eq('user_id', user.id);
+
+            if (error) throw error;
+            ultimaOrigemEventos = 'supabase';
+            return { success: true, error: null, origem: 'supabase' };
+        } catch (error) {
+            console.warn('Erro ao remover evento no Supabase, usando localStorage:', error);
+        }
+    }
+
+    try {
+        const eventos = obterEventosLocais();
+        const restantes = eventos.filter((e) => e.id !== eventoId);
+        localStorage.setItem(STORAGE_KEYS.EVENTOS, JSON.stringify(restantes));
+        ultimaOrigemEventos = 'local';
+        return { success: true, error: null, origem: 'local' };
+    } catch (error) {
+        console.error('Erro ao remover evento do localStorage:', error);
         return { success: false, error, origem: 'local' };
     }
 }

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8d3544">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171514">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Calendário do PortoSeguro: organize compromissos, filtre por categoria e veja os feriados do Brasil em visualizações de mês, semana, dia e lista.">
+    <!-- CSP: igual à das Ferramentas + BrasilAPI no connect-src -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co https://brasilapi.com.br; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+
+    <title>Porto Seguro | Calendário</title>
+
+    <link rel="stylesheet" href="../CSS/style.css?v=20">
+    <link rel="stylesheet" href="../CSS/ferramentas.css?v=20">
+    <link rel="stylesheet" href="../CSS/calendario.css?v=20">
+
+    <!-- Aplica o tema salvo antes da renderização (evita flash) -->
+    <script src="../JS/security.js?v=20"></script>
+    <script src="../JS/theme.js?v=20"></script>
+</head>
+<body>
+    <main class="date-app calendario-app">
+        <div class="shell shell-calendario">
+            <header class="topbar">
+                <a href="Ferramentas.html" class="back-btn" aria-label="Voltar para os meus aplicativos">
+                    <span class="back-text">Voltar</span>
+                </a>
+                <div class="brand">
+                    <span class="brand-mark" aria-hidden="true">R + PP</span>
+                    <span>Porto Seguro</span>
+                </div>
+
+                <button
+                    id="theme-toggle"
+                    type="button"
+                    class="theme-toggle"
+                    aria-label="Alternar tema claro e escuro"
+                    title="Alternar tema"
+                >
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.6 8.6 0 1 0 10.8 10.8Z" />
+                    </svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4.3" />
+                        <path d="M12 2.7v2.1M12 19.2v2.1M4.7 4.7l1.5 1.5M17.8 17.8l1.5 1.5M4.7 17.8l1.5-1.5M17.8 6.2l-1.5 1.5M2.7 12h2.1M19.2 12h2.1M4.7 19.3l1.5-1.5M17.8 6.2l1.5-1.5" />
+                    </svg>
+                </button>
+            </header>
+
+            <section class="intro calendario-intro">
+                <p class="eyebrow">Calendário</p>
+                <h1>Seus compromissos no lugar certo</h1>
+                <p class="intro-copy">
+                    Mês, semana, dia e lista — com os feriados do Brasil e
+                    categorias com cor própria.
+                </p>
+            </section>
+
+            <p id="cal-aviso-local" class="cal-aviso-local" role="status" hidden>
+                ⚠️ Salvo só neste navegador (não foi possível gravar no Supabase)
+            </p>
+
+            <p id="cal-periodo-status" class="visually-hidden" role="status"></p>
+
+            <div class="cal-layout">
+                <!-- ============ LATERAL: MINI-CALENDÁRIO + FILTROS ============ -->
+                <aside id="painel-lateral" class="cal-painel" aria-label="Mini-calendário e filtros">
+                    <div class="cal-painel-topo">
+                        <h2 class="cal-painel-titulo">Calendário</h2>
+                        <button
+                            id="painel-fechar"
+                            type="button"
+                            class="cal-sheet-fechar"
+                            aria-label="Fechar o painel de filtros"
+                        >✕</button>
+                    </div>
+
+                    <!-- Mini-calendário -->
+                    <section class="cal-mini" aria-label="Mini-calendário">
+                        <div class="cal-mini-topo">
+                            <button id="mini-anterior" type="button" class="cal-mini-btn" aria-label="Mês anterior no mini-calendário">‹</button>
+                            <span id="mini-titulo" class="cal-mini-titulo">—</span>
+                            <button id="mini-proximo" type="button" class="cal-mini-btn" aria-label="Próximo mês no mini-calendário">›</button>
+                        </div>
+                        <div id="mini-grade" class="cal-mini-grade"></div>
+                    </section>
+
+                    <!-- Filtros -->
+                    <section class="cal-filtros" aria-labelledby="filtros-titulo">
+                        <h3 id="filtros-titulo" class="cal-secao-titulo">Filtros</h3>
+
+                        <p class="cal-rotulo" id="cat-rotulo">Categorias</p>
+                        <div id="filtros-categorias" class="cal-categorias" role="group" aria-labelledby="cat-rotulo"></div>
+
+                        <label class="cal-switch" for="filtro-feriados">
+                            <input type="checkbox" id="filtro-feriados" checked>
+                            <span>Mostrar feriados</span>
+                        </label>
+
+                        <label class="cal-rotulo" for="filtro-uf">Feriados de</label>
+                        <select id="filtro-uf" class="cal-select">
+                            <option value="">Brasil (só nacionais)</option>
+                        </select>
+
+                        <p id="feriados-status" class="cal-status" role="status"></p>
+                        <button id="feriados-retry" type="button" class="notas-botao" hidden>
+                            Tentar de novo
+                        </button>
+                    </section>
+                </aside>
+
+                <!-- ============ ÁREA PRINCIPAL ============ -->
+                <div class="cal-principal">
+                    <div class="cal-toolbar">
+                        <div id="cal-nav" class="cal-nav" role="group" aria-label="Navegação de datas">
+                            <button id="cal-hoje" type="button" class="cal-nav-btn cal-nav-btn--hoje">Hoje</button>
+                            <button id="cal-anterior" type="button" class="cal-nav-btn" aria-label="Período anterior">‹</button>
+
+                            <label class="visually-hidden" for="cal-mes-select">Mês</label>
+                            <select id="cal-mes-select" class="cal-select cal-select--nav"></select>
+
+                            <label class="visually-hidden" for="cal-ano-select">Ano</label>
+                            <select id="cal-ano-select" class="cal-select cal-select--nav"></select>
+
+                            <button id="cal-proximo" type="button" class="cal-nav-btn" aria-label="Próximo período">›</button>
+                        </div>
+
+                        <div id="cal-abas" class="cal-abas" role="tablist" aria-label="Visualização do calendário">
+                            <button id="vista-mes" type="button" class="cal-aba is-ativa" role="tab"
+                                aria-selected="true" aria-controls="painel-mes" data-vista="mes">
+                                <span aria-hidden="true">📅</span> Mês
+                            </button>
+                            <button id="vista-semana" type="button" class="cal-aba" role="tab"
+                                aria-selected="false" aria-controls="painel-semana" data-vista="semana" tabindex="-1">
+                                <span aria-hidden="true">🗓️</span> Semana
+                            </button>
+                            <button id="vista-dia" type="button" class="cal-aba" role="tab"
+                                aria-selected="false" aria-controls="painel-dia" data-vista="dia" tabindex="-1">
+                                <span aria-hidden="true">📋</span> Dia
+                            </button>
+                            <button id="vista-lista" type="button" class="cal-aba" role="tab"
+                                aria-selected="false" aria-controls="painel-lista" data-vista="lista" tabindex="-1">
+                                <span aria-hidden="true">⏭️</span> Próximos
+                            </button>
+                        </div>
+
+                        <button id="cal-novo" type="button" class="notas-botao notas-botao--primario cal-novo-desktop">
+                            <span aria-hidden="true">＋</span> Novo compromisso
+                        </button>
+                    </div>
+
+                    <!-- Carregando -->
+                    <div id="cal-carregando" class="cal-carregando" hidden>
+                        <div class="cal-spinner" aria-hidden="true"></div>
+                        <p id="cal-carregando-texto">Carregando compromissos…</p>
+                    </div>
+
+                    <!-- ---------- VISTA: MÊS ---------- -->
+                    <section id="painel-mes" class="cal-vista" role="tabpanel" aria-labelledby="vista-mes" tabindex="-1">
+                        <table class="cal-grade">
+                            <caption class="visually-hidden">Calendário do mês selecionado</caption>
+                            <thead>
+                                <tr id="cal-cabecalho"></tr>
+                            </thead>
+                            <tbody id="cal-corpo"></tbody>
+                        </table>
+
+                        <div class="cal-legenda" aria-hidden="true">
+                            <span class="cal-legenda-item"><span class="cal-legenda-quadro cal-legenda-quadro--evento"></span> Compromisso</span>
+                            <span class="cal-legenda-item"><span class="cal-legenda-quadro cal-legenda-quadro--feriado"></span> Feriado</span>
+                            <span class="cal-legenda-item"><span class="cal-legenda-quadro cal-legenda-quadro--hoje"></span> Hoje</span>
+                        </div>
+
+                        <p id="mes-vazio" class="cal-vazio" hidden>
+                            Nenhum compromisso neste mês.
+                            <button type="button" class="cal-link" data-novo-compromisso>Criar o primeiro</button>
+                        </p>
+                    </section>
+
+                    <!-- ---------- VISTA: SEMANA ---------- -->
+                    <section id="painel-semana" class="cal-vista" role="tabpanel" aria-labelledby="vista-semana" tabindex="-1" hidden>
+                        <div id="semana-grade" class="cal-semana"></div>
+                        <p id="semana-vazio" class="cal-vazio" hidden>
+                            Nenhum compromisso nesta semana.
+                            <button type="button" class="cal-link" data-novo-compromisso>Criar compromisso</button>
+                        </p>
+                    </section>
+
+                    <!-- ---------- VISTA: DIA ---------- -->
+                    <section id="painel-dia" class="cal-vista" role="tabpanel" aria-labelledby="vista-dia" tabindex="-1" hidden>
+                        <p id="dia-vazio" class="cal-vazio" hidden>
+                            Nenhum compromisso neste dia.
+                            <button type="button" class="cal-link" data-novo-compromisso>Criar compromisso</button>
+                        </p>
+                        <div id="dia-conteudo"></div>
+                    </section>
+
+                    <!-- ---------- VISTA: PRÓXIMOS ---------- -->
+                    <section id="painel-lista" class="cal-vista" role="tabpanel" aria-labelledby="vista-lista" tabindex="-1" hidden>
+                        <div id="lista-conteudo"></div>
+                        <p id="lista-vazio" class="cal-vazio" hidden>
+                            Nenhum compromisso marcado a partir de hoje.
+                            <button type="button" class="cal-link" data-novo-compromisso>Criar compromisso</button>
+                        </p>
+                    </section>
+                </div>
+            </div>
+
+            <footer class="ferramentas-rodape calendario-rodape">
+                <p>Feito com amor para a minha Rosa Azul ❤️ <strong>— PP</strong></p>
+            </footer>
+        </div>
+
+        <!-- ============ BARRA INFERIOR (CELULAR) ============ -->
+        <div id="cal-barra" class="cal-barra">
+            <button id="abrir-filtros" type="button" class="cal-barra-btn">
+                🔧 <span>Filtros</span>
+            </button>
+            <button id="cal-novo-mobile" type="button" class="cal-barra-btn cal-barra-btn--primario">
+                ＋ <span>Novo compromisso</span>
+            </button>
+        </div>
+        <div id="cal-backdrop" class="cal-backdrop" hidden></div>
+
+        <!-- ============ TOAST DE AVISOS ============ -->
+        <div id="cal-toast" class="cal-toast" role="status" aria-live="polite" hidden>
+            <span id="cal-toast-icone" class="cal-toast-icone" aria-hidden="true">✓</span>
+            <span id="cal-toast-texto" class="cal-toast-texto"></span>
+        </div>
+
+        <!-- ============ DIÁLOGO DE COMPROMISSO ============ -->
+        <div id="evento-dialogo" class="cal-dialogo" hidden>
+            <div class="cal-dialogo-backdrop" data-dialogo-cancelar></div>
+            <div
+                class="cal-dialogo-caixa"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="evento-dialogo-titulo"
+            >
+                <h2 id="evento-dialogo-titulo" class="cal-dialogo-titulo">Novo compromisso</h2>
+
+                <form id="evento-form" novalidate>
+                    <div class="cal-campo">
+                        <label for="ev-titulo">Título <span aria-hidden="true">*</span></label>
+                        <input
+                            id="ev-titulo"
+                            class="cal-input"
+                            type="text"
+                            maxlength="140"
+                            autocomplete="off"
+                            placeholder="Ex.: Consulta no dentista"
+                            aria-describedby="ev-erro-titulo"
+                            required
+                        >
+                        <p id="ev-erro-titulo" class="cal-erro" role="alert"></p>
+                    </div>
+
+                    <div class="cal-campo">
+                        <label for="ev-data">Data <span aria-hidden="true">*</span></label>
+                        <input
+                            id="ev-data"
+                            class="cal-input"
+                            type="date"
+                            aria-describedby="ev-erro-data"
+                            required
+                        >
+                        <p id="ev-erro-data" class="cal-erro" role="alert"></p>
+                    </div>
+
+                    <label class="cal-switch cal-switch--campo" for="ev-dia-inteiro">
+                        <input type="checkbox" id="ev-dia-inteiro">
+                        <span>Dia inteiro</span>
+                    </label>
+
+                    <div id="ev-horarios" class="cal-campos-horario">
+                        <div class="cal-campo">
+                            <label for="ev-inicio">Início <span aria-hidden="true">*</span></label>
+                            <input id="ev-inicio" class="cal-input" type="time" aria-describedby="ev-erro-horario">
+                        </div>
+                        <div class="cal-campo">
+                            <label for="ev-fim">Término <span aria-hidden="true">*</span></label>
+                            <input id="ev-fim" class="cal-input" type="time" aria-describedby="ev-erro-horario">
+                        </div>
+                    </div>
+                    <p id="ev-erro-horario" class="cal-erro" role="alert"></p>
+
+                    <div class="cal-campo">
+                        <label for="ev-categoria">Categoria</label>
+                        <select id="ev-categoria" class="cal-select"></select>
+                    </div>
+
+                    <div class="cal-campo">
+                        <label for="ev-cor">Cor</label>
+                        <input id="ev-cor" class="cal-cor" type="color" value="#c56d7c">
+                    </div>
+
+                    <div class="cal-campo">
+                        <label for="ev-descricao">Descrição</label>
+                        <textarea
+                            id="ev-descricao"
+                            class="cal-textarea"
+                            rows="3"
+                            maxlength="2000"
+                            placeholder="Observações, endereço, com quem…"
+                        ></textarea>
+                    </div>
+
+                    <div class="cal-dialogo-acoes">
+                        <button id="ev-excluir" type="button" class="notas-botao notas-botao--perigo" hidden>
+                            Excluir
+                        </button>
+                        <span class="cal-acoes-espaco" aria-hidden="true"></span>
+                        <button id="ev-cancelar" type="button" class="notas-botao">Cancelar</button>
+                        <button id="ev-salvar" type="submit" class="notas-botao notas-botao--primario">
+                            Salvar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ============ DIÁLOGO DE CONFIRMAÇÃO ============ -->
+        <div id="confirm-dialogo" class="cal-dialogo" hidden>
+            <div class="cal-dialogo-backdrop" data-confirmo-cancelar></div>
+            <div
+                class="cal-dialogo-caixa"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="confirm-titulo"
+            >
+                <h2 id="confirm-titulo" class="cal-dialogo-titulo">Tem certeza?</h2>
+                <p id="confirm-texto" class="cal-dialogo-texto"></p>
+
+                <div class="cal-dialogo-acoes">
+                    <button id="confirm-secundario" type="button" class="notas-botao">Cancelar</button>
+                    <button id="confirm-primario" type="button" class="notas-botao notas-botao--perigo">
+                        Excluir
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Supabase JS Client (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+    <script type="module" src="../JS/calendario.js?v=20"></script>
+</body>
+</html>

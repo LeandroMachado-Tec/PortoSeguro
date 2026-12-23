@@ -19,6 +19,7 @@
 - [✨ O que tem no site](#o-que-tem-no-site)
 - [🧰 Ferramentas](#ferramentas)
 - [🖼️ Estúdio de Fotos](#estudio-de-fotos)
+- [📅 Calendário](#calendário)
 - [🛡️ Área de administração](#área-de-administração)
 - [🚀 Deploy no GitHub Pages](#deploy-no-github-pages)
 - [☁️ Integração com o Supabase](#integração-com-o-supabase)
@@ -42,8 +43,9 @@
 | Página | O que é |
 |--------|---------|
 | 🏠 **Início** (`index.html`) | Sorteio de um "encontro" (romântico, comida, passeio ou música), menu, foto de perfil e login |
-| 🧰 **Ferramentas** (`UTILS/Ferramentas.html`) | Launcher com a **Calculadora**, o **Bloco de Notas** e o **Estúdio de Fotos** — cada uma abre sua própria tela |
+| 🧰 **Ferramentas** (`UTILS/Ferramentas.html`) | Launcher com a **Calculadora**, o **Bloco de Notas**, o **Estúdio de Fotos** e o **Calendário** — cada uma abre sua própria tela |
 | 🖼️ **Estúdio de Fotos** (`UTILS/EstudioFotos.html`) | Editar foto (recorte, ajustes, filtros, texto e elementos) e criar colagem — tudo no navegador, sem enviar nada para a internet |
+| 📅 **Calendário** (`UTILS/Calendario.html`) | Compromissos por categoria em visualizações de **mês, semana, dia e próximos**, com os **feriados do Brasil** (BrasilAPI) |
 | 🛡️ **Administração** (`UTILS/Admin.html`) | Área **só para contas admin**: gerencia os **tipos de encontro**, os **encontros** e os **poemas** |
 | 💌 **Poemas** (`UTILS/Poemas.html`) | Galáxia animada com os poemas e as frases finais — tema claro e escuro |
 | 📜 **Histórico** (`UTILS/historico.html`) | Encontros já marcados e a lista de pendentes, por usuário |
@@ -77,6 +79,7 @@ ficar tudo empilhado na mesma página.
 | 🧮 | **Calculadora** | Cálculos com `+ − × ÷`, parênteses, porcentagem (`200 + 10%` = 220), inversão de sinal (`±`) e histórico visual da expressão. Funciona pelo mouse **e** pelo teclado. Não usa rede nem salva nada. |
 | 📝 | **Bloco de Notas** | Notas pessoais com título e conteúdo, salvamento automático, busca, exclusão com confirmação em dois passos e contador no ícone. |
 | 🖼️ | **Estúdio de Fotos** | Duas áreas: **Editar foto** (recorte, rotação, ajustes, filtros, texto e elementos) e **Criar colagem** (modelos, reordenar, enquadramento). Exporta PNG/JPEG — veja a [seção própria](#estudio-de-fotos). |
+| 📅 | **Calendário** | Compromissos com título, data, horários/dia inteiro, descrição, categoria e cor. Quatro visualizações (mês, semana, dia, próximos), mini-calendário, filtros por categoria e feriados do Brasil — veja a [seção própria](#calendário). |
 
 ### Como o Bloco de Notas salva
 
@@ -216,6 +219,81 @@ O nome do arquivo sai no padrão `estudio-foto-AAAA-MM-DD.png` /
 
 ---
 
+<a id="calendário"></a>
+
+## 📅 Calendário
+
+O **Calendário** (`UTILS/Calendario.html`) é o quarto app do launcher de
+Ferramentas: compromissos pessoais + feriados públicos, com a mesma identidade
+visual do site (tema claro/escuro, painéis discretos e detalhes em rosa).
+
+### O que dá para fazer
+
+| Área | O que tem |
+|------|-----------|
+| **Navegação** | **Hoje**, período anterior/próximo, seletor de **mês** e de **ano** — o período atual é anunciado em `role="status"` |
+| **Visualizações** | **Mês** (grade), **Semana** (7 colunas), **Dia** (linha das 24 horas) e **Próximos** (lista a partir de hoje), em abas com navegação por setas |
+| **Selecionar data** | Clique/toque num dia (grade ou mini-calendário); o dia de hoje fica destacado e a data selecionada recebe `aria-current="date"` |
+| **Criar rápido** | Botão **＋** no canto do dia, espaço vazio de um dia, horário vazio da vista Dia e o botão **Novo compromisso** (barra inferior no celular) |
+| **Editar / excluir** | Toque num compromisso → formulário com **Excluir** e confirmação em dois passos (**Cancelar** sempre disponível) |
+| **Filtros** | Categorias com contador (Pessoal, Trabalho, Saúde, Família, Estudos, Outros), mostrar/ocultar feriados e feriados **nacionais ou por UF** |
+| **Preferências** | Filtros escolhidos ficam salvos no navegador (`calendarioPreferencias`) |
+
+> 🚫 **Sem recorrência e sem lembretes**: a interface não promete nada que o
+> banco não guarde. Repetição semanal/mensal e alertas ficam de fora de
+> propósito.
+
+### Como os compromissos são salvos
+
+| Momento | O que acontece |
+|---------|----------------|
+| Abrir o app | Lê os compromissos da sua conta (Supabase, tabela `eventos`) |
+| Salvar / excluir | Grava **na sua conta** — cada usuário só enxerga as próprias linhas (RLS) |
+| Supabase indisponível | Cai para `localStorage.eventosCalendario` e **mostra o aviso** na tela: *"⚠️ Salvo só neste navegador (não foi possível gravar no Supabase)"* |
+| Recarregar a página | Os compromissos continuam lá (nuvem ou localStorage, conforme acima) |
+
+Validação: título obrigatório (até 140), data obrigatória e, fora de "dia
+inteiro", **fim não pode ser anterior ao início** (mensagem em `role="alert"`).
+
+> 💡 Precisa da tabela `eventos` no Supabase para salvar na nuvem. Rode
+> [`supabase/calendario.sql`](supabase/calendario.sql) — sem ela, o app continua
+> funcionando, mas fica **só neste navegador** (com o aviso na tela).
+
+### Feriados (origem e comportamento)
+
+| Item | Detalhe |
+|------|---------|
+| Origem | `GET https://brasilapi.com.br/api/feriados/v1/{ano}` (UF opcional em `?uf=XX`) |
+| Quando carrega | Ao abrir e **a cada troca de ano**; a UF opcional dispara nova consulta |
+| Cache | Por ano (+ UF) em `localStorage.feriadosBrasilApi`, com TTL de 12 h e deduplicação por `data + nome` |
+| Falha / lentidão | Timeout de 9 s, **mensagem discreta + botão "Tentar de novo"**; o calendário segue funcionando e um cache antigo (se existir) é usado |
+| Visual | Borda/rosa vazada e etiqueta "Feriado nacional / estadual · UF" — **diferente** dos compromissos, que têm cor sólida da categoria |
+| **Nunca** | Feriados **não** são gravados como eventos do usuário: ficam só no cache do navegador |
+
+A `connect-src` da CSP da página inclui `https://brasilapi.com.br`.
+
+### Responsivo (duas experiências)
+
+| Desktop (≥ 900 px) | Celular (< 900 px) |
+|--------------------|--------------------|
+| Barra lateral fixa com mini-calendário e filtros + área principal ampla | Painel vira **gaveta** de baixo (aberta pelo botão **🔧 Filtros**) |
+| Semana em 7 colunas | Semana empilhada em 7 blocos, sem rolagem horizontal |
+| Botão **Novo compromisso** na barra | **Barra inferior** com **Filtros** + **Novo compromisso** (52 px, fácil com uma mão) |
+
+### Detalhes técnicos
+
+| Item | Detalhe |
+|------|---------|
+| `JS/calendario-comum.js` | Datas ISO sem armadilhas de fuso, `Intl` em pt-BR, fuso `America/Sao_Paulo`, categorias, ordenação, filtro e validação |
+| `JS/calendario-feriados.js` | BrasilAPI + cache por ano/UF, deduplicação, `AbortController` com timeout e fallback para cache |
+| `JS/calendario.js` | Controlador: estado, navegação, 4 visualizações, CRUD, filtros, gaveta mobile, pilha de diálogos com foco preso |
+| `CSS/calendario.css` | Grade, linha do tempo, chips, gaveta, toast, `prefers-reduced-motion` e os dois layouts |
+| Fuso | `America/Sao_Paulo` como padrão na formatação — sem sobrescrever a preferência já salva pela conta |
+| Teclado | Setas/`Home`/`End`/`PageUp`/`PageDown` nas grades (roving tabindex), `Esc` fecha diálogos e gaveta, foco visível em tudo |
+| Acessibilidade | `role="tablist"`/`tabpanel`, `caption` oculta na tabela, rótulos em todos os campos, `role="alert"` nos erros e **Lighthouse 100/100** |
+
+---
+
 <a id="área-de-administração"></a>
 
 ## 🛡️ Área de administração
@@ -307,7 +385,7 @@ O site é **100% estático** e roda direto no GitHub Pages.
 3. Acesse em: <https://leandromachado-tec.github.io/PortoSeguro/>
 
 > 💡 **Cache-busting:** todos os assets e imports internos dos módulos usam `?v=N`
-> (hoje `?v=19`). Ao alterar um CSS/JS, **aumente o número** em todos os HTMLs e
+> (hoje `?v=20`). Ao alterar um CSS/JS, **aumente o número** em todos os HTMLs e
 > nos imports para forçar a recarga nos navegadores.
 
 ---
@@ -323,6 +401,7 @@ O projeto usa o Supabase para:
 | 📦 **Dados** (encontros e poemas) | Tabelas `encontros` e `poemas` (leitura pública) |
 | 🗂️ **Estado do usuário** (histórico e pendentes) | Tabelas `historico` e `pendentes`, por `user_id` |
 | 📝 **Notas** (Bloco de Notas) | Tabela `notas`, por `user_id` |
+| 📅 **Compromissos** (Calendário) | Tabela `eventos`, por `user_id` (os feriados **não** vão para o banco) |
 | 🖼️ **Foto de perfil** | Bucket `profile-photos` + tabela `perfil` |
 | 🔑 **Autenticação** | Google (OAuth) e e-mail/senha |
 
@@ -340,7 +419,8 @@ No **SQL Editor** do painel, execute **na ordem**:
 | 1º | [`supabase/whitelist.sql`](supabase/whitelist.sql) | Tabela `allowed_users`, função `is_email_allowed()`, RLS, seed dos e-mails, policies restritivas e trigger em `auth.users` |
 | 2º | [`supabase/hardening.sql`](supabase/hardening.sql) | `GRANT`s por role, bucket `profile-photos`, policies de posse no Storage e policies restritivas de `user_id` |
 | 3º | [`supabase/notas.sql`](supabase/notas.sql) | Tabela `notas` do Bloco de Notas (RLS, posse + whitelist, trigger de `atualizado_em`) |
-| 4º | [`supabase/admin.sql`](supabase/admin.sql) | Papéis `user`/`admin`, função `is_admin()`, tabela `encontro_tipos` e policies de escrita **só para admin** |
+| 4º | [`supabase/calendario.sql`](supabase/calendario.sql) | Tabela `eventos` do Calendário (RLS, posse + whitelist, constraints de data/horário, trigger de `atualizado_em`) |
+| 5º | [`supabase/admin.sql`](supabase/admin.sql) | Papéis `user`/`admin`, função `is_admin()`, tabela `encontro_tipos` e policies de escrita **só para admin** |
 | — | [`supabase/VERIFICACAO.sql`](supabase/VERIFICACAO.sql) | Auditoria **read-only**: confere tabelas, policies, bucket, triggers e a whitelist |
 
 > ⚠️ **No `whitelist.sql`, o seed dos e-mails vem ANTES do trigger.** Se inverter,
@@ -585,6 +665,7 @@ todas as páginas: index, ferramentas, histórico, poemas, sobre e login.
 | Histórico | Tabela `historico` (por `user_id`) | `localStorage.historicoEncontros` |
 | Pendentes | Tabela `pendentes` (por `user_id`) | `localStorage.pendentesEncontros` |
 | Notas | Tabela `notas` (por `user_id`) | `localStorage.notasEncontros` |
+| Compromissos | Tabela `eventos` (por `user_id`) | `localStorage.eventosCalendario` |
 | Foto de perfil | Supabase Storage + tabela `perfil` | `localStorage.profilePhoto` (data URL) |
 | Auth | Supabase Auth (Google + e-mail/senha) | Não disponível |
 
@@ -609,19 +690,20 @@ Assim nenhum dado se perde silenciosamente: o aviso aparece em vez de um
 
 | Proteção | Onde | Efeito |
 |----------|------|--------|
-| RLS em todas as tabelas | `historico`, `pendentes`, `perfil`, `notas` | O usuário só vê/gerencia as próprias linhas (`user_id = auth.uid()`) |
+| RLS em todas as tabelas | `historico`, `pendentes`, `perfil`, `notas`, `eventos` | O usuário só vê/gerencia as próprias linhas (`user_id = auth.uid()`) |
 | `GRANT`s por role | `anon` / `authenticated` | `anon` só lê `encontros`/`poemas`; `authenticated` tem DML nas tabelas pessoais — a **RLS** é quem filtra as linhas |
 | Papel `user` x `admin` | `allowed_users.papel` + `public.is_admin()` | Só o admin grava em `encontros`, `poemas` e `encontro_tipos` — **no banco**, não no front |
 | Policies de escrita do admin | `encontros`, `poemas`, `encontro_tipos` | `INSERT`/`UPDATE`/`DELETE` exigem `public.is_admin()`; `anon` não tem nenhuma permissão de escrita |
-| Policy `RESTRICTIVE` de posse | `historico`, `pendentes`, `perfil`, `notas` | Defense in depth: mesmo que uma policy permissiva frouxa surja, ninguém toca em dados alheios |
-| Policy `RESTRICTIVE` da whitelist | `historico`, `pendentes`, `perfil`, `notas` | E-mail fora da lista não lê nem grava nada |
+| Policy `RESTRICTIVE` de posse | `historico`, `pendentes`, `perfil`, `notas`, `eventos` | Defense in depth: mesmo que uma policy permissiva frouxa surja, ninguém toca em dados alheios |
+| Policy `RESTRICTIVE` da whitelist | `historico`, `pendentes`, `perfil`, `notas`, `eventos` | E-mail fora da lista não lê nem grava nada |
 | Trigger `BEFORE INSERT` | `auth.users` | Recusa a criação de contas fora da whitelist (inclusive Google OAuth no 1º login) |
 | Tabela `allowed_users` | RLS + `revoke` | Leitura só da própria linha; escrita só via `service_role` |
 | Bucket `profile-photos` | `storage.objects` | Limite de 5 MB, só imagens **no servidor**; escrita só na pasta do próprio `uid` |
 
 SQLs: [`whitelist.sql`](supabase/whitelist.sql) (whitelist),
 [`hardening.sql`](supabase/hardening.sql) (grants + bucket + posse),
-[`notas.sql`](supabase/notas.sql) (tabela do Bloco de Notas) e
+[`notas.sql`](supabase/notas.sql) (tabela do Bloco de Notas),
+[`calendario.sql`](supabase/calendario.sql) (tabela `eventos` do Calendário) e
 [`admin.sql`](supabase/admin.sql) (papel `admin` + tabela `encontro_tipos` +
 policies de escrita).
 Diagnóstico: [`VERIFICACAO.sql`](supabase/VERIFICACAO.sql).
@@ -659,7 +741,7 @@ sistema — vale para o **Google OAuth** e para o login por **e-mail/senha**.
 | Camada | Onde | O que faz |
 |--------|------|-----------|
 | 1. UX | `JS/auth-guard.js` | Valida o e-mail logo após o OAuth retornar; se não estiver autorizado, chama `signOut()`, redireciona para `UTILS/Login.html?erro=acesso_negado` e mostra "Acesso não autorizado / E-mail não permitido" |
-| 2. **Segurança real** | RLS no banco | Policy `AS RESTRICTIVE` em `historico`, `pendentes`, `perfil` e `notas`: é combinada com **AND** nas policies existentes, então uma sessão fora da whitelist não lê nem grava nada (as policies originais são preservadas) |
+| 2. **Segurança real** | RLS no banco | Policy `AS RESTRICTIVE` em `historico`, `pendentes`, `perfil`, `notas` e `eventos`: é combinada com **AND** nas policies existentes, então uma sessão fora da whitelist não lê nem grava nada (as policies originais são preservadas) |
 | 3. Prevenção | Trigger em `auth.users` | `BEFORE INSERT` recusa a criação de contas fora da lista — corta o problema na raiz (o Google cria o usuário no 1º login) |
 
 Além disso, `JS/data.js` só usa o Supabase para usuários autorizados
@@ -714,6 +796,7 @@ PortoSeguro/
 │   ├── Sobre.css           # Estilos da página sobre
 │   ├── ferramentas.css     # Estilos do launcher de apps
 │   ├── estudio-fotos.css   # Estilos do Estúdio de Fotos
+│   ├── calendario.css      # Estilos do Calendário
 │   ├── admin.css           # Estilos da área de administração
 │   └── login.css           # Estilos da tela de login
 ├── JS/
@@ -725,6 +808,9 @@ PortoSeguro/
 │   ├── estudio-editar.js   # Estúdio: área "Editar foto"
 │   ├── estudio-colagem.js  # Estúdio: área "Criar colagem"
 │   ├── estudio-fotos.js    # Estúdio: controlador (abas, diálogos, atalhos)
+│   ├── calendario-comum.js # Calendário: datas pt-BR, fuso, categorias, validação
+│   ├── calendario-feriados.js # Calendário: BrasilAPI + cache por ano/UF
+│   ├── calendario.js       # Calendário: controlador (visualizações, CRUD, filtros)
 │   ├── login.js            # Lógica da tela de login (Supabase Auth)
 │   ├── sobre.js            # Lógica da página sobre
 │   ├── theme.js            # Gerenciador de tema claro/escuro
@@ -743,12 +829,14 @@ PortoSeguro/
 │   ├── whitelist.sql       # SQL da whitelist (tabela, RLS, trigger)
 │   ├── hardening.sql       # Grants + bucket de fotos + policies de posse
 │   ├── notas.sql           # Tabela `notas` (Bloco de Notas)
+│   ├── calendario.sql      # Tabela `eventos` (Calendário)
 │   ├── admin.sql           # Papel admin + tipos de encontro + policies de escrita
 │   └── VERIFICACAO.sql     # Query read-only de auditoria das policies
 ├── UTILS/
 │   ├── Login.html          # Tela de login (Google + E-mail/Senha)
-│   ├── Ferramentas.html    # Launcher de apps (calculadora + notas + estúdio)
+│   ├── Ferramentas.html    # Launcher de apps (calculadora + notas + estúdio + calendário)
 │   ├── EstudioFotos.html   # Estúdio de Fotos (editar foto + criar colagem)
+│   ├── Calendario.html     # Calendário (compromissos + feriados do Brasil)
 │   ├── Admin.html          # Área admin (tipos + encontros + poemas)
 │   ├── historico.html      # Página de histórico/pendentes
 │   ├── Poemas.html         # Página de poemas

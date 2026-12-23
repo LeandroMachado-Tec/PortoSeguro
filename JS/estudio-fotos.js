@@ -10,11 +10,11 @@
    os utilitários de interface.
    ========================================================== */
 
-import { criarAreaEditar } from './estudio-editar.js?v=19';
-import { criarAreaColagem } from './estudio-colagem.js?v=19';
-import { baixarCanvas } from './estudio-comum.js?v=19';
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=19';
-import { validarSessaoAtual } from './auth-guard.js?v=19';
+import { criarAreaEditar } from './estudio-editar.js?v=20';
+import { criarAreaColagem } from './estudio-colagem.js?v=20';
+import { baixarCanvas } from './estudio-comum.js?v=20';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=20';
+import { validarSessaoAtual } from './auth-guard.js?v=20';
 
 // Marca "R + PP" compartilhada
 carregarMarcaComFoto();

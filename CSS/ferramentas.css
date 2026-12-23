@@ -61,7 +61,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 14px;
-    max-width: 460px;
+    max-width: 640px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -109,6 +109,16 @@
     outline-offset: 3px;
 }
 
+/* Tile que é um link (abre uma própria página) */
+a.app-tile {
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+a.app-tile:hover {
+    text-decoration: none;
+}
+
 /* ---------- O ícone (quadradinho com gradiente) ---------- */
 
 .app-icone {
@@ -133,6 +143,10 @@
 
 .app-tile--notas .app-icone {
     background: linear-gradient(150deg, #8fb0ec 0%, #4a6fc7 55%, #37479a 100%);
+}
+
+.app-tile--estudio .app-icone {
+    background: linear-gradient(150deg, #f3b0a2 0%, #d97b86 55%, #8d3544 100%);
 }
 
 /* ---------- Nome e descrição ---------- */

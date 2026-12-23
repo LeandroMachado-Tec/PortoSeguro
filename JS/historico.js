@@ -11,10 +11,10 @@ import {
     escapeHtml,
     sanitizarUrlExterno,
     formatDate
-} from './data.js?v=18';
+} from './data.js?v=19';
 
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=18';
-import { validarSessaoAtual } from './auth-guard.js?v=18';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=19';
+import { validarSessaoAtual } from './auth-guard.js?v=19';
 
 const botoesCategoriaHistorico = document.querySelectorAll("#history-category-grid [data-cat]");
 const textoCategoriaHistorico = document.getElementById("history-selected-label");

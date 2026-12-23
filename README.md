@@ -18,6 +18,7 @@
 
 - [✨ O que tem no site](#o-que-tem-no-site)
 - [🧰 Ferramentas](#ferramentas)
+- [🖼️ Estúdio de Fotos](#estudio-de-fotos)
 - [🛡️ Área de administração](#área-de-administração)
 - [🚀 Deploy no GitHub Pages](#deploy-no-github-pages)
 - [☁️ Integração com o Supabase](#integração-com-o-supabase)
@@ -41,7 +42,8 @@
 | Página | O que é |
 |--------|---------|
 | 🏠 **Início** (`index.html`) | Sorteio de um "encontro" (romântico, comida, passeio ou música), menu, foto de perfil e login |
-| 🧰 **Ferramentas** (`UTILS/Ferramentas.html`) | Launcher com a **Calculadora** e o **Bloco de Notas** — cada uma abre sua própria tela |
+| 🧰 **Ferramentas** (`UTILS/Ferramentas.html`) | Launcher com a **Calculadora**, o **Bloco de Notas** e o **Estúdio de Fotos** — cada uma abre sua própria tela |
+| 🖼️ **Estúdio de Fotos** (`UTILS/EstudioFotos.html`) | Editar foto (recorte, ajustes, filtros, texto e elementos) e criar colagem — tudo no navegador, sem enviar nada para a internet |
 | 🛡️ **Administração** (`UTILS/Admin.html`) | Área **só para contas admin**: gerencia os **tipos de encontro**, os **encontros** e os **poemas** |
 | 💌 **Poemas** (`UTILS/Poemas.html`) | Galáxia animada com os poemas e as frases finais — tema claro e escuro |
 | 📜 **Histórico** (`UTILS/historico.html`) | Encontros já marcados e a lista de pendentes, por usuário |
@@ -74,6 +76,7 @@ ficar tudo empilhado na mesma página.
 |-------|-----|-----------|
 | 🧮 | **Calculadora** | Cálculos com `+ − × ÷`, parênteses, porcentagem (`200 + 10%` = 220), inversão de sinal (`±`) e histórico visual da expressão. Funciona pelo mouse **e** pelo teclado. Não usa rede nem salva nada. |
 | 📝 | **Bloco de Notas** | Notas pessoais com título e conteúdo, salvamento automático, busca, exclusão com confirmação em dois passos e contador no ícone. |
+| 🖼️ | **Estúdio de Fotos** | Duas áreas: **Editar foto** (recorte, rotação, ajustes, filtros, texto e elementos) e **Criar colagem** (modelos, reordenar, enquadramento). Exporta PNG/JPEG — veja a [seção própria](#estudio-de-fotos). |
 
 ### Como o Bloco de Notas salva
 
@@ -126,6 +129,90 @@ gravação não perde nenhum caractere.
 > 💡 O Bloco de Notas precisa da tabela `notas` no Supabase para salvar na nuvem.
 > Rode [`supabase/notas.sql`](supabase/notas.sql) — sem ela, as notas continuam
 > funcionando, mas ficam **só neste navegador** (com o aviso na tela).
+
+---
+
+<a id="estudio-de-fotos"></a>
+
+## 🖼️ Estúdio de Fotos
+
+O **Estúdio de Fotos** (`UTILS/EstudioFotos.html`) é o terceiro app do launcher de
+Ferramentas. São **duas áreas** separadas por abas — **Editar foto** e **Criar
+colagem** —, com a mesma identidade visual do site (tema claro/escuro, painéis
+discretos e detalhes em rosa).
+
+> 🔒 Tudo é processado **no seu navegador** (Canvas): nenhuma imagem é enviada
+> para um servidor, nem para o Supabase. Fechar a aba apaga tudo.
+
+### Área 1 — Editar foto
+
+| Grupo | O que tem |
+|-------|-----------|
+| **Importar** | Escolher do dispositivo ou **arrastar e soltar** na tela, com prévia, botões **Trocar** e **Remover** |
+| **Recortar** | Proporções `Livre`, `1:1`, `4:3`, `3:4`, `3:2`, `16:9` e `9:16`, giro em 90° e alças para arrastar/redimensionar |
+| **Ajustar** | Brilho, contraste, saturação, temperatura e nitidez — cada um com *slider* + valor e **Redefinir** |
+| **Filtros** | 10 presets com nome e pré-visualização (Original, Suave, Quente, Frio, Sépia, Preto e branco, Vibrante, Filme, Noir, Doce) |
+| **Texto** | Conteúdo, tamanho, cor e alinhamento — a posição muda arrastando no canvas ou com as setas do teclado |
+| **Elementos** | Formas (retângulo, elipse e triângulo), adesivos e moldura da foto, com mover, redimensionar e remover |
+| **Zoom** | `+` / `−` / **Ajustar** e botão **👁 Antes / Depois** para comparar com o original |
+
+Ações sempre visíveis: **Desfazer**, **Refazer**, **Restaurar o original**,
+**Cancelar alterações** e **Baixar**.
+
+### Área 2 — Criar colagem
+
+| Grupo | O que tem |
+|-------|-----------|
+| **Fotos** | Adicionar várias de uma vez, lista com nome, ↑/⇄ para trocar a ordem, **Substituir** e **Remover** |
+| **Modelos** | 8 arranjos: Duas, 3 faixas, 3 colunas, Grade 4, Grade 6, Grande em cima, Grande à esquerda e 1 + 3 |
+| **Enquadramento** | Clicar em um espaço dá zoom e arraste da foto dentro dele, com *slider* de zoom |
+| **Aparência** | Espaçamento, cantos arredondados e cor de fundo (6 opções prontas ou cor personalizada) |
+| **Limpeza** | **Limpar** pede confirmação antes de descartar a colagem |
+
+> O botão **Baixar** só é liberado com **pelo menos 2 fotos** — e o aviso na tela
+> explica o que falta.
+
+### Exportação
+
+| Opção | Valores |
+|-------|---------|
+| Formato | **PNG** (sem perdas) ou **JPEG** (arquivo menor) |
+| Qualidade | 40% a 100% (só no JPEG) |
+| Tamanho | 1080, 2048 ou 4096 px no maior lado (a colagem é sempre quadrada) |
+
+O nome do arquivo sai no padrão `estudio-foto-AAAA-MM-DD.png` /
+`colagem-AAAA-MM-DD.png`, e qualquer falha aparece como aviso compreensível
+(formato inválido, imagem grande demais, falta de fotos, erro ao exportar).
+
+### Navegação e atalhos
+
+| Ação | Resultado |
+|------|-----------|
+| Botão **← Meus aplicativos** | Volta para `Ferramentas.html` (mesmo padrão dos outros apps) |
+| `Ctrl + Z` / `Ctrl + Y` (`Ctrl + Shift + Z`) | Desfazer / refazer |
+| Arrastar uma imagem para a tela | Importa (dropzone) |
+| Trocar de foto / limpar com alterações | Pede **confirmação** antes de descartar |
+
+### Responsivo (duas experiências)
+
+| | Desktop (≥ 900 px) | Celular (< 900 px) |
+|--|--------------------|--------------------|
+| Layout | Foto no centro, **painel lateral fixo** (sticky) com as abas de ferramenta | Imagem em primeiro plano, **gaveta de baixo** com fundo escurecido |
+| Ações | Barra de ações completa ao lado do painel | **Barra inferior fixa** com desfazer/refazer/restaurar/cancelar + Ferramentas/Baixar |
+| Botões | Tamanho normal | Maiores, área de toque ≥ 44 px |
+
+### Detalhes técnicos
+
+| Item | Detalhe |
+|------|---------|
+| `JS/estudio-comum.js` | Utilitários compartilhados: histórico (desfazer/refazer), leitura de imagem, download, toasts e diálogo de confirmação |
+| `JS/estudio-editar.js` | Pipeline da edição: cache rotacionado, recorte não destructivo, ajustes via `ctx.filter`, nitidez por convolução e exportação limitada a 4096 px |
+| `JS/estudio-colagem.js` | Modelos normalizados (0–1), enquadramento por foto, arraste, reordenação e exportação quadrada |
+| `JS/estudio-fotos.js` | Controlador: abas, drag-and-drop, diálogos, atalhos, gaveta mobile, `beforeunload` e integração com marca/tema |
+| `CSS/estudio-fotos.css` | Identidade, sheets, barra inferior, dropzone, `prefers-reduced-motion` e os dois layouts |
+| Privacidade | Sem cadastro, sem pagamento e **sem upload**: nada sai do dispositivo |
+| Acessibilidade | Rótulos em todos os controles, foco visível, `role="status"` nos avisos, foco preso nos diálogos (Escape fecha) e **Lighthouse 100/100** |
+| Limites | Até **24 fotos** na colagem, imagens de até 30 MB; recorte/ajustes são aplicados no momento do download |
 
 ---
 
@@ -220,7 +307,7 @@ O site é **100% estático** e roda direto no GitHub Pages.
 3. Acesse em: <https://leandromachado-tec.github.io/PortoSeguro/>
 
 > 💡 **Cache-busting:** todos os assets e imports internos dos módulos usam `?v=N`
-> (hoje `?v=18`). Ao alterar um CSS/JS, **aumente o número** em todos os HTMLs e
+> (hoje `?v=19`). Ao alterar um CSS/JS, **aumente o número** em todos os HTMLs e
 > nos imports para forçar a recarga nos navegadores.
 
 ---
@@ -626,6 +713,7 @@ PortoSeguro/
 │   ├── Poemas.css          # Estilos dos poemas (galáxia)
 │   ├── Sobre.css           # Estilos da página sobre
 │   ├── ferramentas.css     # Estilos do launcher de apps
+│   ├── estudio-fotos.css   # Estilos do Estúdio de Fotos
 │   ├── admin.css           # Estilos da área de administração
 │   └── login.css           # Estilos da tela de login
 ├── JS/
@@ -633,6 +721,10 @@ PortoSeguro/
 │   ├── historico.js        # Lógica do histórico/pendentes
 │   ├── Poemas.js           # Lógica dos poemas
 │   ├── ferramentas.js      # Launcher + calculadora + bloco de notas
+│   ├── estudio-comum.js    # Utilitários do Estúdio (histórico, imagem, download)
+│   ├── estudio-editar.js   # Estúdio: área "Editar foto"
+│   ├── estudio-colagem.js  # Estúdio: área "Criar colagem"
+│   ├── estudio-fotos.js    # Estúdio: controlador (abas, diálogos, atalhos)
 │   ├── login.js            # Lógica da tela de login (Supabase Auth)
 │   ├── sobre.js            # Lógica da página sobre
 │   ├── theme.js            # Gerenciador de tema claro/escuro
@@ -655,7 +747,8 @@ PortoSeguro/
 │   └── VERIFICACAO.sql     # Query read-only de auditoria das policies
 ├── UTILS/
 │   ├── Login.html          # Tela de login (Google + E-mail/Senha)
-│   ├── Ferramentas.html    # Launcher de apps (calculadora + notas)
+│   ├── Ferramentas.html    # Launcher de apps (calculadora + notas + estúdio)
+│   ├── EstudioFotos.html   # Estúdio de Fotos (editar foto + criar colagem)
 │   ├── Admin.html          # Área admin (tipos + encontros + poemas)
 │   ├── historico.html      # Página de histórico/pendentes
 │   ├── Poemas.html         # Página de poemas

@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8d3544">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171514">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Estúdio de Fotos do PortoSeguro: edite fotos (recorte, ajustes, filtros, texto) e crie colagens direto no navegador, sem enviar nada para a internet.">
+    <!-- CSP: Adicione a URL do seu projeto Supabase (ex: https://abcdefgh.supabase.co) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: blob: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+
+    <title>Porto Seguro | Estúdio de Fotos</title>
+
+    <link rel="stylesheet" href="../CSS/style.css?v=19">
+    <link rel="stylesheet" href="../CSS/ferramentas.css?v=19">
+    <link rel="stylesheet" href="../CSS/estudio-fotos.css?v=19">
+
+    <!-- Aplica o tema salvo antes da renderização (evita flash) -->
+    <script src="../JS/security.js?v=19"></script>
+    <script src="../JS/theme.js?v=19"></script>
+</head>
+<body>
+    <main class="date-app estudio-app">
+        <div class="shell shell-estudio">
+            <header class="topbar">
+                <a href="Ferramentas.html" class="back-btn" aria-label="Voltar para os meus aplicativos">
+                    <span class="back-text">Voltar</span>
+                </a>
+                <div class="brand">
+                    <span class="brand-mark" aria-hidden="true">R + PP</span>
+                    <span>Porto Seguro</span>
+                </div>
+
+                <button
+                    id="theme-toggle"
+                    type="button"
+                    class="theme-toggle"
+                    aria-label="Alternar tema claro e escuro"
+                    title="Alternar tema"
+                >
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.6 8.6 0 1 0 10.8 10.8Z" />
+                    </svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4.3" />
+                        <path d="M12 2.7v2.1M12 19.2v2.1M4.7 4.7l1.5 1.5M17.8 17.8l1.5 1.5M2.7 12h2.1M19.2 12h2.1M4.7 19.3l1.5-1.5M17.8 6.2l1.5-1.5" />
+                    </svg>
+                </button>
+            </header>
+
+            <section class="intro estudio-intro">
+                <p class="eyebrow">Estúdio de Fotos</p>
+                <h1>Editar fotos e criar colagens</h1>
+                <p class="intro-copy">
+                    Tudo acontece no seu navegador: nenhuma imagem é enviada
+                    para a internet.
+                </p>
+            </section>
+
+            <!-- ============ ABAS PRINCIPAIS ============ -->
+            <div class="estudio-abas" role="tablist" aria-label="Áreas do estúdio">
+                <button
+                    id="aba-editar"
+                    type="button"
+                    class="estudio-aba is-ativa"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="panel-editar"
+                >
+                    <span aria-hidden="true">🖼️</span> Editar foto
+                </button>
+                <button
+                    id="aba-colagem"
+                    type="button"
+                    class="estudio-aba"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="panel-colagem"
+                    tabindex="-1"
+                >
+                    <span aria-hidden="true">🧩</span> Criar colagem
+                </button>
+            </div>
+
+            <!-- ============ ÁREA 1: EDITAR FOTO ============ -->
+            <section
+                id="panel-editar"
+                class="estudio-aba-painel"
+                role="tabpanel"
+                aria-labelledby="aba-editar"
+                tabindex="-1"
+            >
+                <!-- Estado vazio: nenhuma foto escolhida -->
+                <div id="editar-vazio" class="estudio-vazio">
+                    <div class="estudio-dropzone">
+                        <span class="estudio-dropzone-icone" aria-hidden="true">📸</span>
+                        <h2>Escolha uma foto</h2>
+                        <p>Arraste uma imagem para cá ou selecione um arquivo do dispositivo.</p>
+                        <button id="editar-escolher" type="button" class="notas-botao notas-botao--primario">
+                            Escolher uma foto
+                        </button>
+                        <p class="estudio-dropzone-dica">
+                            PNG, JPEG ou WebP · até 30 MB · processado só no seu dispositivo
+                        </p>
+                        <p id="editar-mensagem" class="estudio-mensagem" role="status"></p>
+                    </div>
+                </div>
+
+                <!-- Editor com foto carregada -->
+                <div id="editar-app" class="estudio-layout" hidden>
+                    <aside
+                        id="painel-editar"
+                        class="estudio-painel"
+                        aria-label="Ferramentas de edição"
+                    >
+                        <div class="estudio-painel-topo">
+                            <h2 class="estudio-painel-titulo">Ferramentas</h2>
+                            <button
+                                type="button"
+                                class="estudio-sheet-fechar"
+                                data-fechar-ferramentas
+                                aria-label="Fechar as ferramentas"
+                            >✕</button>
+                        </div>
+
+                        <div class="estudio-tool-abas" role="tablist" aria-label="Ferramentas de edição">
+                            <button
+                                id="ftab-recortar" type="button" class="estudio-tool-aba is-ativa"
+                                role="tab" aria-selected="true" aria-controls="tool-recortar" data-tool="recortar"
+                            >✂️ Recortar</button>
+                            <button
+                                id="ftab-ajustar" type="button" class="estudio-tool-aba"
+                                role="tab" aria-selected="false" aria-controls="tool-ajustar" data-tool="ajustar" tabindex="-1"
+                            >🎛️ Ajustar</button>
+                            <button
+                                id="ftab-filtros" type="button" class="estudio-tool-aba"
+                                role="tab" aria-selected="false" aria-controls="tool-filtros" data-tool="filtros" tabindex="-1"
+                            >✨ Filtros</button>
+                            <button
+                                id="ftab-texto" type="button" class="estudio-tool-aba"
+                                role="tab" aria-selected="false" aria-controls="tool-texto" data-tool="texto" tabindex="-1"
+                            >🅣 Texto</button>
+                            <button
+                                id="ftab-elementos" type="button" class="estudio-tool-aba"
+                                role="tab" aria-selected="false" aria-controls="tool-elementos" data-tool="elementos" tabindex="-1"
+                            >⭐ Elementos</button>
+                        </div>
+
+                        <div class="estudio-tool-secoes">
+                            <!-- RECORTAR -->
+                            <div id="tool-recortar" class="estudio-tool-secao" role="tabpanel" aria-labelledby="ftab-recortar">
+                                <p class="estudio-rotulo" id="rotulo-proporcao">Proporção</p>
+                                <div class="estudio-chips" role="group" aria-labelledby="rotulo-proporcao">
+                                    <button type="button" class="estudio-chip is-ativa" data-proporcao="livre" aria-pressed="true">Livre</button>
+                                    <button type="button" class="estudio-chip" data-proporcao="1:1" aria-pressed="false">1:1</button>
+                                    <button type="button" class="estudio-chip" data-proporcao="4:3" aria-pressed="false">4:3</button>
+                                    <button type="button" class="estudio-chip" data-proporcao="3:4" aria-pressed="false">3:4</button>
+                                    <button type="button" class="estudio-chip" data-proporcao="3:2" aria-pressed="false">3:2</button>
+                                    <button type="button" class="estudio-chip" data-proporcao="16:9" aria-pressed="false">16:9</button>
+                                    <button type="button" class="estudio-chip" data-proporcao="9:16" aria-pressed="false">9:16</button>
+                                </div>
+
+                                <p class="estudio-rotulo" id="rotulo-rotacao">Rotação</p>
+                                <div class="estudio-linha" role="group" aria-labelledby="rotulo-rotacao">
+                                    <button id="rot-esquerda" type="button" class="estudio-botao">⟲ 90° esquerda</button>
+                                    <button id="rot-direita" type="button" class="estudio-botao">⟳ 90° direita</button>
+                                </div>
+
+                                <button id="recorte-limpar" type="button" class="estudio-botao estudio-botao--largo">
+                                    Limpar recorte
+                                </button>
+
+                                <p class="estudio-dica-tool">
+                                    Arraste a borda para enquadrar e as quinas para redimensionar.
+                                    Fora desta ferramenta, a foto aparece já recortada.
+                                </p>
+                            </div>
+
+                            <!-- AJUSTAR -->
+                            <div id="tool-ajustar" class="estudio-tool-secao" role="tabpanel" aria-labelledby="ftab-ajustar" hidden>
+                                <div class="estudio-slider">
+                                    <label for="aj-brilho">Brilho</label>
+                                    <input type="range" id="aj-brilho" data-ajuste="brilho" min="-100" max="100" step="1" value="0">
+                                    <output for="aj-brilho" id="val-brilho">0</output>
+                                </div>
+                                <div class="estudio-slider">
+                                    <label for="aj-contraste">Contraste</label>
+                                    <input type="range" id="aj-contraste" data-ajuste="contraste" min="-100" max="100" step="1" value="0">
+                                    <output for="aj-contraste" id="val-contraste">0</output>
+                                </div>
+                                <div class="estudio-slider">
+                                    <label for="aj-saturacao">Saturação</label>
+                                    <input type="range" id="aj-saturacao" data-ajuste="saturacao" min="-100" max="100" step="1" value="0">
+                                    <output for="aj-saturacao" id="val-saturacao">0</output>
+                                </div>
+                                <div class="estudio-slider">
+                                    <label for="aj-temperatura">Temperatura</label>
+                                    <input type="range" id="aj-temperatura" data-ajuste="temperatura" min="-100" max="100" step="1" value="0">
+                                    <output for="aj-temperatura" id="val-temperatura">0</output>
+                                </div>
+                                <div class="estudio-slider">
+                                    <label for="aj-nitidez">Nitidez</label>
+                                    <input type="range" id="aj-nitidez" data-ajuste="nitidez" min="0" max="100" step="1" value="0">
+                                    <output for="aj-nitidez" id="val-nitidez">0</output>
+                                </div>
+
+                                <button id="ajustes-redefinir" type="button" class="estudio-botao estudio-botao--largo">
+                                    Redefinir ajustes
+                                </button>
+                            </div>
+
+                            <!-- FILTROS -->
+                            <div id="tool-filtros" class="estudio-tool-secao" role="tabpanel" aria-labelledby="ftab-filtros" hidden>
+                                <div id="filtros-grade" class="estudio-filtros"></div>
+                                <p class="estudio-dica-tool">
+                                    Os filtros são atalhos de ajuste: escolha um e continue
+                                    mexendo nos controles se quiser.
+                                </p>
+                            </div>
+
+                            <!-- TEXTO -->
+                            <div id="tool-texto" class="estudio-tool-secao" role="tabpanel" aria-labelledby="ftab-texto" hidden>
+                                <label class="estudio-rotulo" for="texto-conteudo">Novo texto</label>
+                                <input
+                                    id="texto-conteudo" class="estudio-input" type="text"
+                                    placeholder="Escreva aqui…" maxlength="120" autocomplete="off"
+                                >
+                                <button id="texto-adicionar" type="button" class="estudio-botao estudio-botao--primario estudio-botao--largo">
+                                    ＋ Adicionar texto
+                                </button>
+
+                                <div id="texto-selecao" class="estudio-selecao" hidden>
+                                    <h3 class="estudio-selecao-titulo">Texto selecionado</h3>
+
+                                    <label class="estudio-rotulo" for="texto-editar">Conteúdo</label>
+                                    <input id="texto-editar" class="estudio-input" type="text" maxlength="120" autocomplete="off">
+
+                                    <div class="estudio-slider">
+                                        <label for="texto-tamanho">Tamanho</label>
+                                        <input type="range" id="texto-tamanho" min="2" max="24" step="0.5" value="7">
+                                        <output for="texto-tamanho" id="val-texto-tamanho">7%</output>
+                                    </div>
+
+                                    <div class="estudio-slider">
+                                        <label for="texto-cor">Cor</label>
+                                        <input type="color" id="texto-cor" class="estudio-cor" value="#ffffff">
+                                    </div>
+
+                                    <fieldset class="estudio-alinhamento">
+                                        <legend class="estudio-rotulo">Alinhamento</legend>
+                                        <label><input type="radio" name="alinhamento" value="esquerda"> Esquerda</label>
+                                        <label><input type="radio" name="alinhamento" value="centro" checked> Centro</label>
+                                        <label><input type="radio" name="alinhamento" value="direita"> Direita</label>
+                                    </fieldset>
+
+                                    <button id="texto-remover" type="button" class="estudio-botao estudio-botao--perigo estudio-botao--largo">
+                                        Remover item
+                                    </button>
+                                </div>
+
+                                <p class="estudio-dica-tool">
+                                    Clique no texto na foto para editar; arraste para mover.
+                                    Setas do teclado movem o item selecionado.
+                                </p>
+                            </div>
+
+                            <!-- ELEMENTOS -->
+                            <div id="tool-elementos" class="estudio-tool-secao" role="tabpanel" aria-labelledby="ftab-elementos" hidden>
+                                <p class="estudio-rotulo" id="rotulo-formas">Formas</p>
+                                <div class="estudio-chips" role="group" aria-labelledby="rotulo-formas">
+                                    <button type="button" class="estudio-chip" data-forma="retangulo">▭ Retângulo</button>
+                                    <button type="button" class="estudio-chip" data-forma="elipse">◯ Elipse</button>
+                                    <button type="button" class="estudio-chip" data-forma="triangulo">△ Triângulo</button>
+                                </div>
+
+                                <p class="estudio-rotulo" id="rotulo-adesivos">Adesivos</p>
+                                <div class="estudio-adesivos" role="group" aria-labelledby="rotulo-adesivos"></div>
+
+                                <p class="estudio-rotulo" id="rotulo-moldura">Moldura</p>
+                                <label class="estudio-check">
+                                    <input type="checkbox" id="moldura-ativa">
+                                    <span>Enquadrar a foto com uma moldura</span>
+                                </label>
+                                <div id="moldura-controles" hidden>
+                                    <div class="estudio-slider">
+                                        <label for="moldura-espessura">Espessura</label>
+                                        <input type="range" id="moldura-espessura" min="2" max="48" step="1" value="14">
+                                        <output for="moldura-espessura" id="val-moldura-espessura">14</output>
+                                    </div>
+                                    <div class="estudio-slider">
+                                        <label for="moldura-cor">Cor</label>
+                                        <input type="color" id="moldura-cor" class="estudio-cor" value="#ffffff">
+                                    </div>
+                                </div>
+
+                                <div id="elemento-selecao" class="estudio-selecao" hidden>
+                                    <h3 class="estudio-selecao-titulo">Elemento selecionado</h3>
+
+                                    <div class="estudio-slider">
+                                        <label for="elemento-tamanho">Tamanho</label>
+                                        <input type="range" id="elemento-tamanho" min="3" max="80" step="1" value="20">
+                                        <output for="elemento-tamanho" id="val-elemento-tamanho">20%</output>
+                                    </div>
+
+                                    <div class="estudio-slider" id="elemento-cor-linha">
+                                        <label for="elemento-cor">Cor</label>
+                                        <input type="color" id="elemento-cor" class="estudio-cor" value="#c56d7c">
+                                    </div>
+
+                                    <button id="elemento-remover" type="button" class="estudio-botao estudio-botao--perigo estudio-botao--largo">
+                                        Remover item
+                                    </button>
+                                </div>
+
+                                <p class="estudio-dica-tool">
+                                    Clique em um elemento na foto para selecionar; arraste para
+                                    mover e puxe a quina para redimensionar.
+                                </p>
+                            </div>
+                        </div>
+                    </aside>
+
+                    <div class="estudio-workspace">
+                        <div class="estudio-foto-atual">
+                            <canvas id="editar-mini" class="foto-mini" aria-hidden="true"></canvas>
+                            <span id="editar-nome" class="foto-nome">foto</span>
+                            <div class="foto-acoes">
+                                <button id="editar-trocar" type="button" class="estudio-botao">🖼 Trocar</button>
+                                <button id="editar-remover" type="button" class="estudio-botao estudio-botao--perigo">✕ Remover</button>
+                            </div>
+                        </div>
+
+                        <div class="estudio-acoes" role="toolbar" aria-label="Ações da edição">
+                            <button type="button" class="estudio-acao" data-acao="desfazer" disabled>↩ Desfazer</button>
+                            <button type="button" class="estudio-acao" data-acao="refazer" disabled>↪ Refazer</button>
+                            <button type="button" class="estudio-acao" data-acao="restaurar" disabled>⟲ Restaurar</button>
+                            <button type="button" class="estudio-acao" data-acao="cancelar">✕ Cancelar</button>
+                            <span class="estudio-acoes-espaco" aria-hidden="true"></span>
+                            <button type="button" class="estudio-acao estudio-acao--primario" data-acao="baixar">⬇ Baixar</button>
+                        </div>
+
+                            <div class="estudio-canvas-scroll" id="editar-scroll">
+                                <div class="estudio-canvas-wrap">
+                                    <div class="estudio-canvas-caixa" id="editar-wrap">
+                                        <canvas
+                                            id="editar-canvas"
+                                            class="estudio-canvas"
+                                            role="img"
+                                            tabindex="0"
+                                            aria-label="Pré-visualização da foto em edição"
+                                            aria-describedby="editar-dica"
+                                        ></canvas>
+
+                                        <!-- Recorte: moldura interativa sobre a foto -->
+                                        <div id="recorte-overlay" class="estudio-recorte" hidden>
+                                            <div id="recorte-caixa" class="estudio-recorte-caixa">
+                                                <span class="estudio-recorte-linha estudio-recorte-linha--v" aria-hidden="true"></span>
+                                                <span class="estudio-recorte-linha estudio-recorte-linha--h" aria-hidden="true"></span>
+                                                <span class="estudio-recorte-alca" data-alca="nw" aria-hidden="true"></span>
+                                                <span class="estudio-recorte-alca" data-alca="ne" aria-hidden="true"></span>
+                                                <span class="estudio-recorte-alca" data-alca="sw" aria-hidden="true"></span>
+                                                <span class="estudio-recorte-alca" data-alca="se" aria-hidden="true"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        <div class="estudio-zoombar">
+                            <button type="button" class="estudio-zoom-btn" data-zoom="menos" aria-label="Diminuir o zoom">−</button>
+                            <output id="zoom-valor" class="estudio-zoom-valor" aria-live="polite">100%</output>
+                            <button type="button" class="estudio-zoom-btn" data-zoom="mais" aria-label="Aumentar o zoom">＋</button>
+                            <button type="button" class="estudio-zoom-btn estudio-zoom-btn--texto" data-zoom="ajustar">Ajustar</button>
+                            <button
+                                type="button"
+                                id="btn-antes"
+                                class="estudio-acao"
+                                aria-pressed="false"
+                                aria-label="Ver a foto original (antes) e voltar para a edição (depois)"
+                            >👁 Antes</button>
+                        </div>
+
+                        <p id="editar-dica" class="estudio-dica">
+                            Ctrl+Z desfaz · Ctrl+Y refaz · clique em um item para selecioná-lo.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ ÁREA 2: CRIAR COLAGEM ============ -->
+            <section
+                id="panel-colagem"
+                class="estudio-aba-painel"
+                role="tabpanel"
+                aria-labelledby="aba-colagem"
+                tabindex="-1"
+                hidden
+            >
+                <div class="estudio-layout">
+                    <aside
+                        id="painel-colagem"
+                        class="estudio-painel"
+                        aria-label="Ferramentas da colagem"
+                    >
+                        <div class="estudio-painel-topo">
+                            <h2 class="estudio-painel-titulo">Ferramentas</h2>
+                            <button
+                                type="button"
+                                class="estudio-sheet-fechar"
+                                data-fechar-ferramentas
+                                aria-label="Fechar as ferramentas"
+                            >✕</button>
+                        </div>
+
+                        <section class="estudio-grupo">
+                            <h3 class="estudio-grupo-titulo">Fotos</h3>
+                            <button id="colagem-adicionar" type="button" class="estudio-botao estudio-botao--primario estudio-botao--largo">
+                                ＋ Adicionar fotos
+                            </button>
+                            <ul id="colagem-fotos" class="estudio-fotos-lista"></ul>
+                            <p id="colagem-vazio" class="estudio-vazio-texto">
+                                Nenhuma foto ainda. Adicione de 2 a 24 fotos para começar.
+                            </p>
+                            <p id="colagem-mensagem" class="estudio-mensagem" role="status"></p>
+                        </section>
+
+                        <section class="estudio-grupo">
+                            <h3 class="estudio-grupo-titulo">Modelo</h3>
+                            <div id="colagem-modelos" class="estudio-modelos" role="radiogroup" aria-label="Modelo da colagem"></div>
+                        </section>
+
+                        <section class="estudio-grupo">
+                            <h3 class="estudio-grupo-titulo">Ajustes da colagem</h3>
+
+                            <div class="estudio-slider">
+                                <label for="col-espacamento">Espaçamento</label>
+                                <input type="range" id="col-espacamento" min="0" max="40" step="1" value="8">
+                                <output for="col-espacamento" id="val-col-espacamento">8</output>
+                            </div>
+
+                            <div class="estudio-slider">
+                                <label for="col-cantos">Cantos arredondados</label>
+                                <input type="range" id="col-cantos" min="0" max="60" step="1" value="16">
+                                <output for="col-cantos" id="val-col-cantos">16</output>
+                            </div>
+
+                            <p class="estudio-rotulo" id="rotulo-fundo">Fundo</p>
+                            <div id="colagem-fundo" class="estudio-fundos" role="group" aria-labelledby="rotulo-fundo"></div>
+                            <div class="estudio-slider">
+                                <label for="col-fundo-cor">Cor personalizada</label>
+                                <input type="color" id="col-fundo-cor" class="estudio-cor" value="#ffffff">
+                            </div>
+                        </section>
+
+                        <section class="estudio-grupo" id="colagem-enquadramento" hidden>
+                            <h3 class="estudio-grupo-titulo">
+                                Enquadramento — <span id="enq-foto">foto 1</span>
+                            </h3>
+                            <div class="estudio-slider">
+                                <label for="col-zoom-foto">Zoom da foto no espaço</label>
+                                <input type="range" id="col-zoom-foto" min="100" max="300" step="5" value="100">
+                                <output for="col-zoom-foto" id="val-col-zoom-foto">100%</output>
+                            </div>
+                            <button id="colagem-enq-redefinir" type="button" class="estudio-botao estudio-botao--largo">
+                                Redefinir enquadramento
+                            </button>
+                            <p class="estudio-dica-tool">
+                                Clique em um espaço da colagem e arraste a foto para ajustar.
+                            </p>
+                        </section>
+                    </aside>
+
+                    <div class="estudio-workspace">
+                        <div class="estudio-acoes" role="toolbar" aria-label="Ações da colagem">
+                            <button type="button" class="estudio-acao" data-acao="desfazer" disabled>↩ Desfazer</button>
+                            <button type="button" class="estudio-acao" data-acao="refazer" disabled>↪ Refazer</button>
+                            <button type="button" class="estudio-acao" data-acao="restaurar" disabled>⟲ Restaurar</button>
+                            <button type="button" class="estudio-acao" data-acao="cancelar">✕ Limpar</button>
+                            <span class="estudio-acoes-espaco" aria-hidden="true"></span>
+                            <button type="button" class="estudio-acao estudio-acao--primario" data-acao="baixar">⬇ Baixar</button>
+                        </div>
+
+                        <div class="estudio-canvas-scroll" id="colagem-scroll">
+                            <div class="estudio-canvas-wrap">
+                                <div class="estudio-canvas-caixa" id="colagem-wrap">
+                                    <canvas
+                                        id="colagem-canvas"
+                                        class="estudio-canvas"
+                                        role="img"
+                                        tabindex="0"
+                                        aria-label="Pré-visualização da colagem"
+                                        aria-describedby="colagem-dica"
+                                    ></canvas>
+
+                                    <div id="colagem-placeholder" class="estudio-placeholder">
+                                        <span aria-hidden="true">🧩</span>
+                                        <p>Adicione fotos para ver a colagem.</p>
+                                        <button id="colagem-placeholder-botao" type="button" class="notas-botao notas-botao--primario">
+                                            Adicionar fotos
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p id="colagem-dica" class="estudio-dica">
+                            Clique em um espaço para selecionar a foto · arraste para ajustar o
+                            enquadramento · Ctrl+Z desfaz.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <footer class="ferramentas-rodape estudio-rodape">
+                <p>Feito com amor para a minha Rosa Azul ❤️ <strong>— PP</strong></p>
+            </footer>
+        </div>
+
+    <!-- ============ BARRA INFERIOR (CELULAR) ============ -->
+    <div id="estudio-barra" class="estudio-barra">
+        <div class="estudio-barra-linha" role="toolbar" aria-label="Ações rápidas">
+            <button type="button" class="estudio-barra-btn" data-acao="desfazer" aria-label="Desfazer" title="Desfazer">↩</button>
+            <button type="button" class="estudio-barra-btn" data-acao="refazer" aria-label="Refazer" title="Refazer">↪</button>
+            <button type="button" class="estudio-barra-btn" data-acao="restaurar" aria-label="Restaurar o original" title="Restaurar">⟲</button>
+            <button type="button" class="estudio-barra-btn" data-acao="cancelar" aria-label="Cancelar alterações" title="Cancelar">✕</button>
+        </div>
+        <div class="estudio-barra-linha">
+            <button type="button" id="abrir-ferramentas" class="estudio-barra-btn estudio-barra-btn--largo">
+                🔧 <span>Ferramentas</span>
+            </button>
+            <button type="button" class="estudio-barra-btn estudio-barra-btn--primario" data-acao="baixar">
+                ⬇ <span>Baixar</span>
+            </button>
+        </div>
+    </div>
+    <div id="sheet-backdrop" class="estudio-backdrop" hidden></div>
+
+    <!-- ============ CARREGANDO ============ -->
+    <div id="estudio-carregando" class="estudio-carregando" hidden>
+        <div class="estudio-spinner" aria-hidden="true"></div>
+        <p id="estudio-carregando-texto">Carregando…</p>
+    </div>
+
+    <!-- ============ TOAST DE AVISOS ============ -->
+    <div id="estudio-toast" class="estudio-toast" role="status" aria-live="polite" hidden>
+        <span id="estudio-toast-icone" class="estudio-toast-icone" aria-hidden="true">✓</span>
+        <span id="estudio-toast-texto" class="estudio-toast-texto"></span>
+    </div>
+
+    <!-- ============ DIÁLOGO DE EXPORTAÇÃO ============ -->
+    <div id="export-dialogo" class="estudio-dialogo" hidden>
+        <div class="estudio-dialogo-backdrop" data-dialogo-cancelar></div>
+        <div
+            class="estudio-dialogo-caixa"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="export-titulo"
+        >
+            <h2 id="export-titulo" class="estudio-dialogo-titulo">Baixar imagem</h2>
+
+            <fieldset class="estudio-campo">
+                <legend>Formato</legend>
+                <label class="estudio-radio">
+                    <input type="radio" name="export-formato" value="png" checked>
+                    <span>PNG (melhor qualidade, sem perdas)</span>
+                </label>
+                <label class="estudio-radio">
+                    <input type="radio" name="export-formato" value="jpeg">
+                    <span>JPEG (arquivo menor)</span>
+                </label>
+            </fieldset>
+
+            <div id="export-qualidade-linha" class="estudio-slider" hidden>
+                <label for="export-qualidade">Qualidade</label>
+                <input type="range" id="export-qualidade" min="40" max="100" step="1" value="90">
+                <output for="export-qualidade" id="val-export-qualidade">90%</output>
+            </div>
+
+            <div id="export-tamanho-linha" class="estudio-campo" hidden>
+                <label for="export-tamanho" class="estudio-rotulo">Tamanho da imagem</label>
+                <select id="export-tamanho" class="estudio-select">
+                    <option value="1080">1080 px (maior lado)</option>
+                    <option value="2048" selected>2048 px (maior lado)</option>
+                    <option value="4096">4096 px (maior lado)</option>
+                </select>
+            </div>
+
+            <div class="estudio-dialogo-acoes">
+                <button id="export-cancelar" type="button" class="estudio-botao">Cancelar</button>
+                <button id="export-confirmar" type="button" class="estudio-botao estudio-botao--primario">
+                    ⬇ Baixar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ DIÁLOGO DE CONFIRMAÇÃO ============ -->
+    <div id="confirm-dialogo" class="estudio-dialogo" hidden>
+        <div class="estudio-dialogo-backdrop" data-confirmo-cancelar></div>
+        <div
+            class="estudio-dialogo-caixa"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-titulo"
+        >
+            <h2 id="confirm-titulo" class="estudio-dialogo-titulo">Tem certeza?</h2>
+            <p id="confirm-texto" class="estudio-dialogo-texto"></p>
+
+            <div class="estudio-dialogo-acoes">
+                <button id="confirm-secundario" type="button" class="estudio-botao">Continuar editando</button>
+                <button id="confirm-primario" type="button" class="estudio-botao estudio-botao--perigo">
+                    Descartar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inputs de arquivo ocultos -->
+    <input
+        id="editar-arquivo"
+        class="hidden-file-input"
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        aria-label="Escolher uma foto para editar"
+        tabindex="-1"
+    >
+    <input
+        id="colagem-arquivo"
+        class="hidden-file-input"
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        multiple
+        aria-label="Escolher fotos para a colagem"
+        tabindex="-1"
+    >
+    <input
+        id="colagem-substituir"
+        class="hidden-file-input"
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        aria-label="Escolher uma foto para substituir"
+        tabindex="-1"
+    >
+    </main>
+
+    <!-- Supabase JS Client (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+    <script type="module" src="../JS/estudio-fotos.js?v=19"></script>
+</body>
+</html>

@@ -6,18 +6,18 @@
     <meta name="theme-color" content="#8d3544">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171514">
     <meta name="color-scheme" content="light dark">
-    <meta name="description" content="Ferramentas do PortoSeguro: calculadora e bloco de notas para guardar ideias, listas e lembranças.">
+    <meta name="description" content="Ferramentas do PortoSeguro: calculadora, bloco de notas e estúdio de fotos para editar imagens e criar colagens.">
     <!-- CSP: Adicione a URL do seu projeto Supabase (ex: https://abcdefgh.supabase.co) -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 
     <title>Porto Seguro | Ferramentas</title>
 
-    <link rel="stylesheet" href="../CSS/style.css?v=18">
-    <link rel="stylesheet" href="../CSS/ferramentas.css?v=18">
+    <link rel="stylesheet" href="../CSS/style.css?v=19">
+    <link rel="stylesheet" href="../CSS/ferramentas.css?v=19">
 
     <!-- Aplica o tema salvo antes da renderização (evita flash) -->
-    <script src="../JS/security.js?v=18"></script>
-    <script src="../JS/theme.js?v=18"></script>
+    <script src="../JS/security.js?v=19"></script>
+    <script src="../JS/theme.js?v=19"></script>
 </head>
 <body>
     <main class="date-app ferramentas-app">
@@ -90,12 +90,27 @@
                             <span id="app-notas-contador" class="app-badge" hidden>0</span>
                         </button>
                     </li>
+
+                    <li class="apps-grid-item">
+                        <a
+                            href="EstudioFotos.html"
+                            class="app-tile app-tile--estudio"
+                            aria-describedby="app-estudio-desc"
+                        >
+                            <span class="app-icone" aria-hidden="true">🖼️</span>
+                            <span class="app-nome">Estúdio de Fotos</span>
+                            <span class="app-desc" id="app-estudio-desc">
+                                Edite fotos e monte colagens direto no navegador.
+                            </span>
+                        </a>
+                    </li>
                 </ul>
 
                 <p class="lancador-dica">
                     <span aria-hidden="true">💡</span>
                     Dica: dá para abrir cada app direto pelo link
-                    <code>#calculadora</code> ou <code>#notas</code>.
+                    <code>#calculadora</code>, <code>#notas</code> ou pela página
+                    <code>EstudioFotos.html</code>.
                 </p>
             </div>
 
@@ -254,6 +269,6 @@
 
     <!-- Supabase JS Client (CDN) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-    <script type="module" src="../JS/ferramentas.js?v=18"></script>
+    <script type="module" src="../JS/ferramentas.js?v=19"></script>
 </body>
 </html>

@@ -15,8 +15,8 @@
    Aqui o front-end apenas esconde a área para quem não é admin.
    ========================================================== */
 
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=20';
-import { validarAcessoAdmin } from './admin-guard.js?v=20';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=21';
+import { validarAcessoAdmin } from './admin-guard.js?v=21';
 import {
     listarEncontrosAdmin,
     criarEncontroAdmin,
@@ -33,7 +33,7 @@ import {
     todosOsCampos,
     tiposDerivadosDeEncontros,
     CAMPOS_TIPO
-} from './admin-data.js?v=20';
+} from './admin-data.js?v=21';
 
 // Marca "R + PP" compartilhada
 carregarMarcaComFoto();

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8d3544">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171514">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Conversor de Arquivos do PortoSeguro: converta imagens, áudio, vídeo, documentos (DOCX, PDF, TXT, HTML, Markdown), planilhas, ZIP e Base64 direto no navegador, sem enviar nada para a internet.">
+    <!-- CSP: conversão 100% local. 'wasm-unsafe-eval' e worker-src blob: são necessários para o FFmpeg.wasm (vídeo) e o PDF.js; connect-src permite apenas o próprio site (libs locais + wasm), URLs blob: geradas na memória e o Supabase da sessão. Nenhum host externo de conversão é permitido. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self'; img-src 'self' data: blob: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' blob: https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+
+    <title>Porto Seguro | Conversor de Arquivos</title>
+
+    <link rel="stylesheet" href="../CSS/style.css?v=21">
+    <link rel="stylesheet" href="../CSS/ferramentas.css?v=21">
+    <link rel="stylesheet" href="../CSS/conversor-arquivos.css?v=21">
+
+    <!-- Aplica o tema salvo antes da renderização (evita flash) -->
+    <script src="../JS/security.js?v=21"></script>
+    <script src="../JS/theme.js?v=21"></script>
+</head>
+<body>
+    <main class="date-app conversor-app">
+        <div class="shell shell-conversor">
+            <header class="topbar">
+                <a href="Ferramentas.html" class="back-btn" aria-label="Voltar para os meus aplicativos">
+                    <span class="back-text">Voltar</span>
+                </a>
+                <div class="brand">
+                    <span class="brand-mark" aria-hidden="true">R + PP</span>
+                    <span>Porto Seguro</span>
+                </div>
+
+                <button
+                    id="theme-toggle"
+                    type="button"
+                    class="theme-toggle"
+                    aria-label="Alternar tema claro e escuro"
+                    title="Alternar tema"
+                >
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.6 8.6 0 1 0 10.8 10.8Z" />
+                    </svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4.3" />
+                        <path d="M12 2.7v2.1M12 19.2v2.1M4.7 4.7l1.5 1.5M17.8 17.8l1.5 1.5M4.7 17.8l1.5-1.5M17.8 6.2l-1.5 1.5M2.7 12h2.1M19.2 12h2.1M4.7 19.3l1.5-1.5M17.8 6.2l1.5-1.5" />
+                    </svg>
+                </button>
+            </header>
+
+            <section id="conv-intro" class="intro conversor-intro">
+                <p class="eyebrow">Conversor de Arquivos</p>
+                <h1 id="conv-titulo-pagina">Converta arquivos sem sair do seu dispositivo</h1>
+                <p class="intro-copy">
+                    Imagens, áudio, vídeo, documentos, planilhas, ZIP e Base64.
+                    Tudo é processado localmente no navegador — nenhum arquivo é
+                    enviado para servidores, APIs ou terceiros.
+                </p>
+                <ul class="conv-selos" aria-label="Garantias do conversor">
+                    <li><span aria-hidden="true">🔒</span> Arquivos só na memória</li>
+                    <li><span aria-hidden="true">📡</span> Conversão sem internet</li>
+                    <li><span aria-hidden="true">🧩</span> Bibliotecas locais do site</li>
+                </ul>
+            </section>
+
+            <!-- ======================================================
+                 TELA 1: CATÁLOGO DE CONVERSÕES
+                 ====================================================== -->
+            <section id="tela-catalogo" class="conv-tela" aria-labelledby="conv-titulo-pagina">
+                <div class="conv-controles">
+                    <div class="conv-busca-wrap">
+                        <span class="conv-busca-icone" aria-hidden="true">🔎</span>
+                        <label class="visually-hidden" for="conv-busca">
+                            Buscar conversão por nome, formato de entrada, formato de saída ou categoria
+                        </label>
+                        <input
+                            id="conv-busca"
+                            class="conv-busca"
+                            type="search"
+                            placeholder="Buscar por nome, formato ou categoria (ex.: docx, pdf, mp3, imagem)…"
+                            autocomplete="off"
+                            autocapitalize="off"
+                            spellcheck="false"
+                            enterkeyhint="search"
+                            aria-describedby="conv-busca-dica"
+                        >
+                        <button
+                            id="conv-busca-limpar"
+                            type="button"
+                            class="conv-busca-limpar"
+                            aria-label="Limpar busca"
+                            title="Limpar busca"
+                            hidden
+                        >✕</button>
+                    </div>
+                    <p id="conv-busca-dica" class="conv-busca-dica">
+                        A busca ignora maiúsculas e acentos. Use as categorias para filtrar.
+                    </p>
+                    <div id="conv-filtros" class="conv-filtros" role="group" aria-label="Filtrar por categoria"></div>
+                </div>
+
+                <p id="conv-status" class="visually-hidden" role="status" aria-live="polite"></p>
+
+                <div id="conv-catalogo">
+                    <section id="conv-secao-favoritas" class="conv-secao conv-secao--destaque" aria-labelledby="conv-titulo-favoritas" hidden>
+                        <div class="conv-secao-cabecalho">
+                            <h2 id="conv-titulo-favoritas" class="conv-secao-titulo">
+                                <span aria-hidden="true">★</span> Favoritas
+                            </h2>
+                            <span class="conv-secao-meta">Suas conversões marcadas com estrela, sempre no topo</span>
+                        </div>
+                        <div id="conv-lista-favoritas" class="conv-cards"></div>
+                    </section>
+
+                    <section id="conv-secao-usadas" class="conv-secao" aria-labelledby="conv-titulo-usadas" hidden>
+                        <div class="conv-secao-cabecalho">
+                            <h2 id="conv-titulo-usadas" class="conv-secao-titulo">
+                                <span aria-hidden="true">⚡</span> Mais usadas
+                            </h2>
+                            <span class="conv-secao-meta">Acesso rápido às conversões que você mais usa neste dispositivo</span>
+                        </div>
+                        <div id="conv-lista-usadas" class="conv-cards conv-cards--compactos"></div>
+                    </section>
+
+                    <section id="conv-secao-resultados" class="conv-secao" aria-labelledby="conv-resultados-titulo" hidden>
+                        <div class="conv-secao-cabecalho">
+                            <h2 id="conv-resultados-titulo" class="conv-secao-titulo">Resultados</h2>
+                        </div>
+                        <div id="conv-resultados-lista" class="conv-cards"></div>
+                    </section>
+
+                    <div id="conv-vazio" class="conv-vazio" hidden>
+                        <p class="conv-vazio-icone" aria-hidden="true">🔍</p>
+                        <h2 class="conv-vazio-titulo">Nenhuma conversão encontrada</h2>
+                        <p id="conv-vazio-texto" class="conv-vazio-texto"></p>
+                        <button id="conv-vazio-limpar" type="button" class="conv-btn conv-btn--secundario">
+                            Limpar busca e filtros
+                        </button>
+                    </div>
+
+                    <div id="conv-categorias" class="conv-categorias-wrap"></div>
+                </div>
+
+                <div class="conv-privacidade">
+                    <h2 class="conv-privacidade-titulo">
+                        <span aria-hidden="true">🛡️</span> Privacidade e funcionamento
+                    </h2>
+                    <ul class="conv-privacidade-lista">
+                        <li>
+                            Seus arquivos são lidos e convertidos <strong>apenas na memória do navegador</strong>.
+                            Nada é enviado para servidores, APIs ou serviços de terceiros, e nada é gravado em
+                            banco de dados, <code>localStorage</code>, <code>IndexedDB</code> ou cookies.
+                        </li>
+                        <li>
+                            O <strong>localStorage</strong> guarda somente os IDs das suas conversões favoritas e a
+                            contagem de uso das ferramentas — nunca arquivos, nomes ou conteúdo. Essas preferências
+                            ficam só neste dispositivo e podem ser apagadas pelos dados do navegador.
+                        </li>
+                        <li>
+                            As bibliotecas de conversão ficam no próprio site (pasta <code>lib/conversor/</code>) e
+                            são carregadas <strong>sob demanda</strong>, apenas quando uma ferramenta precisa delas
+                            (o FFmpeg de vídeo tem ~31 MB e só baixa do próprio site quando você converte vídeo).
+                        </li>
+                        <li>
+                            A conversão funciona offline depois de carregada a página. O arquivo original nunca é
+                            alterado; o resultado é baixado como uma nova cópia.
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- ======================================================
+                 TELA 2: CONVERSÃO
+                 ====================================================== -->
+            <section id="tela-conversao" class="conv-tela" aria-labelledby="conv-titulo-ferramenta" hidden>
+                <div class="conv-barra">
+                    <button id="conv-voltar-catalogo" type="button" class="conv-voltar">
+                        <span aria-hidden="true">←</span> Todas as conversões
+                    </button>
+                    <button
+                        id="conv-favorito-ferramenta"
+                        type="button"
+                        class="conv-fav-btn"
+                        aria-pressed="false"
+                        aria-label="Adicionar às favoritas"
+                        title="Adicionar às favoritas"
+                    ></button>
+                </div>
+
+                <header class="conv-cabecalho">
+                    <p id="conv-categoria-ferramenta" class="conv-categoria"></p>
+                    <h1 id="conv-titulo-ferramenta" class="conv-titulo">Conversão</h1>
+                    <p id="conv-descricao-ferramenta" class="conv-descricao"></p>
+                </header>
+
+                <div class="conv-layout">
+                    <div class="conv-coluna-principal">
+                        <!-- 1. ARQUIVO -->
+                        <section class="conv-card" aria-labelledby="conv-passo-1">
+                            <h2 id="conv-passo-1" class="conv-card-titulo">
+                                <span class="conv-passo-num" aria-hidden="true">1</span> Escolha o arquivo
+                            </h2>
+
+                            <div
+                                id="conv-dropzone"
+                                class="conv-dropzone"
+                                role="button"
+                                tabindex="0"
+                                aria-describedby="conv-drop-dica"
+                            >
+                                <span class="conv-drop-icone" aria-hidden="true">📂</span>
+                                <p id="conv-drop-texto" class="conv-drop-texto">Arraste o arquivo aqui ou <strong>clique para escolher</strong></p>
+                                <p id="conv-drop-dica" class="conv-drop-dica"></p>
+                            </div>
+
+                            <input
+                                id="conv-arquivo-input"
+                                class="visually-hidden"
+                                type="file"
+                                tabindex="-1"
+                                aria-hidden="true"
+                            >
+
+                            <div id="conv-arquivo-info" class="conv-arquivo-info" hidden>
+                                <span class="conv-arquivo-icone" aria-hidden="true">📄</span>
+                                <div class="conv-arquivo-meta">
+                                    <strong id="conv-arquivo-nome" class="conv-arquivo-nome"></strong>
+                                    <span id="conv-arquivo-detalhes" class="conv-arquivo-detalhes"></span>
+                                </div>
+                                <button
+                                    id="conv-arquivo-remover"
+                                    type="button"
+                                    class="conv-arquivo-remover"
+                                    aria-label="Remover arquivo selecionado"
+                                >✕ Remover</button>
+                            </div>
+
+                            <ul id="conv-arquivos-lista" class="conv-arquivos-lista" aria-label="Arquivos selecionados" hidden></ul>
+                        </section>
+
+                        <!-- 2. SAÍDA E OPÇÕES -->
+                        <section class="conv-card" aria-labelledby="conv-passo-2">
+                            <h2 id="conv-passo-2" class="conv-card-titulo">
+                                <span class="conv-passo-num" aria-hidden="true">2</span> Saída e opções
+                            </h2>
+
+                            <div id="conv-campo-saida" class="conv-campo">
+                                <label for="conv-saida">Formato de saída</label>
+                                <select id="conv-saida" class="conv-select"></select>
+                            </div>
+
+                            <div id="conv-opcoes" class="conv-opcoes"></div>
+                        </section>
+
+                        <div id="conv-erro" class="conv-erro" role="alert" hidden></div>
+
+                        <!-- 3. CONVERTER -->
+                        <section class="conv-card conv-card--acao" aria-labelledby="conv-passo-3">
+                            <h2 id="conv-passo-3" class="conv-card-titulo">
+                                <span class="conv-passo-num" aria-hidden="true">3</span> Converta
+                            </h2>
+                            <p class="conv-acao-dica">
+                                O processamento acontece aqui no navegador. Seus arquivos não saem do dispositivo.
+                            </p>
+
+                            <div class="conv-acoes">
+                                <button id="conv-converter" type="button" class="conv-btn conv-btn--primario" disabled>
+                                    <span aria-hidden="true">✨</span> Converter
+                                </button>
+                                <button id="conv-cancelar" type="button" class="conv-btn conv-btn--cancelar" hidden>
+                                    Cancelar
+                                </button>
+                            </div>
+
+                            <div id="conv-progresso-wrap" class="conv-progresso" hidden>
+                                <div class="conv-progresso-topo">
+                                    <span id="conv-progresso-texto" class="conv-progresso-texto">Preparando…</span>
+                                    <span id="conv-progresso-pct" class="conv-progresso-pct" aria-hidden="true"></span>
+                                </div>
+                                <div
+                                    id="conv-progressbar"
+                                    class="conv-progressbar"
+                                    role="progressbar"
+                                    aria-labelledby="conv-progresso-texto"
+                                    aria-valuemin="0"
+                                    aria-valuemax="100"
+                                    aria-valuenow="0"
+                                >
+                                    <div id="conv-progressbar-fill" class="conv-progressbar-fill"></div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- RESULTADO -->
+                        <section id="conv-resultado" class="conv-resultado" aria-labelledby="conv-resultado-titulo" hidden>
+                            <h2 id="conv-resultado-titulo" class="conv-resultado-titulo">✅ Conversão concluída</h2>
+                            <p id="conv-resultado-descricao" class="conv-resultado-descricao"></p>
+                            <div id="conv-resultado-lista" class="conv-resultado-lista"></div>
+                            <div class="conv-resultado-acoes">
+                                <button id="conv-outro" type="button" class="conv-btn conv-btn--secundario">
+                                    <span aria-hidden="true">↺</span> Converter outro arquivo
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+
+                    <aside class="conv-coluna-lateral" aria-label="Avisos e bibliotecas locais">
+                        <section id="conv-avisos" class="conv-card conv-avisos"></section>
+                    </aside>
+                </div>
+            </section>
+
+            <footer class="ferramentas-rodape conversor-rodape">
+                <p>Feito com amor para a minha Rosa Azul ❤️ <strong>— PP</strong></p>
+            </footer>
+        </div>
+    </main>
+
+    <!-- Supabase JS Client (CDN, apenas para a sessão do site; nunca recebe arquivos) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+    <script type="module" src="../JS/conversor.js?v=21"></script>
+</body>
+</html>

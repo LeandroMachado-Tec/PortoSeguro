@@ -2,9 +2,9 @@
    POEMAS - LÓGICA (Supabase + localStorage fallback)
    ========================================================== */
 
-import { listarPoemas, aoMudarPoemas } from './data.js?v=20';
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=20';
-import { validarSessaoAtual } from './auth-guard.js?v=20';
+import { listarPoemas, aoMudarPoemas } from './data.js?v=21';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=21';
+import { validarSessaoAtual } from './auth-guard.js?v=21';
 
 const LINHAS_POR_ESTROFE = 4;
 const ESTROFES_VISIVEIS = 2;

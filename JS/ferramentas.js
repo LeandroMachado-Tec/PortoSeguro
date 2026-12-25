@@ -11,9 +11,9 @@ import {
     salvarNota,
     removerNota,
     usuarioComAcesso
-} from './data.js?v=20';
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=20';
-import { validarSessaoAtual } from './auth-guard.js?v=20';
+} from './data.js?v=21';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=21';
+import { validarSessaoAtual } from './auth-guard.js?v=21';
 
 // Marca "R + PP" compartilhada
 carregarMarcaComFoto();

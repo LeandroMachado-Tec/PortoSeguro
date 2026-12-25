@@ -8,12 +8,12 @@
  * Todas as funções retornam Promises para consistência.
  */
 
-import { getSupabaseClient, isSupabaseConfigured as checkSupabaseConfigured, SUPABASE_CONFIG } from './supabase-config.js?v=20';
+import { getSupabaseClient, isSupabaseConfigured as checkSupabaseConfigured, SUPABASE_CONFIG } from './supabase-config.js?v=21';
 import {
     emailPermitido,
     encerrarSessao,
     mensagemAcessoNegado
-} from './auth-guard.js?v=20';
+} from './auth-guard.js?v=21';
 
 // Re-export isSupabaseConfigured for other modules
 export function isSupabaseConfigured() {

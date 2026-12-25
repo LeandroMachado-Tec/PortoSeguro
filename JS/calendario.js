@@ -11,16 +11,16 @@
      viram eventos do usuário.
    ========================================================== */
 
-import { validarSessaoAtual } from './auth-guard.js?v=20';
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=20';
+import { validarSessaoAtual } from './auth-guard.js?v=21';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=21';
 import {
     obterEventos,
     salvarEvento,
     removerEvento,
     origemEventos
-} from './data.js?v=20';
-import * as C from './calendario-comum.js?v=20';
-import { carregarFeriados, feriadosPorData } from './calendario-feriados.js?v=20';
+} from './data.js?v=21';
+import * as C from './calendario-comum.js?v=21';
+import { carregarFeriados, feriadosPorData } from './calendario-feriados.js?v=21';
 
 // Marca "R + PP" compartilhada
 carregarMarcaComFoto();

@@ -20,6 +20,7 @@
 - [🧰 Ferramentas](#ferramentas)
 - [🖼️ Estúdio de Fotos](#estudio-de-fotos)
 - [📅 Calendário](#calendário)
+- [🔄 Conversor de Arquivos](#conversor-de-arquivos)
 - [🛡️ Área de administração](#área-de-administração)
 - [🚀 Deploy no GitHub Pages](#deploy-no-github-pages)
 - [☁️ Integração com o Supabase](#integração-com-o-supabase)
@@ -43,9 +44,10 @@
 | Página | O que é |
 |--------|---------|
 | 🏠 **Início** (`index.html`) | Sorteio de um "encontro" (romântico, comida, passeio ou música), menu, foto de perfil e login |
-| 🧰 **Ferramentas** (`UTILS/Ferramentas.html`) | Launcher com a **Calculadora**, o **Bloco de Notas**, o **Estúdio de Fotos** e o **Calendário** — cada uma abre sua própria tela |
+| 🧰 **Ferramentas** (`UTILS/Ferramentas.html`) | Launcher com a **Calculadora**, o **Bloco de Notas**, o **Estúdio de Fotos**, o **Calendário** e o **Conversor de Arquivos** — cada uma abre sua própria tela |
 | 🖼️ **Estúdio de Fotos** (`UTILS/EstudioFotos.html`) | Editar foto (recorte, ajustes, filtros, texto e elementos) e criar colagem — tudo no navegador, sem enviar nada para a internet |
 | 📅 **Calendário** (`UTILS/Calendario.html`) | Compromissos por categoria em visualizações de **mês, semana, dia e próximos**, com os **feriados do Brasil** (BrasilAPI) |
+| 🔄 **Conversor de Arquivos** (`UTILS/ConversorArquivos.html`) | Converte imagens, áudio, vídeo, documentos (DOCX, PDF, TXT, HTML, Markdown), planilhas, ZIP e Base64 — **100% no navegador**, sem enviar arquivos para servidores |
 | 🛡️ **Administração** (`UTILS/Admin.html`) | Área **só para contas admin**: gerencia os **tipos de encontro**, os **encontros** e os **poemas** |
 | 💌 **Poemas** (`UTILS/Poemas.html`) | Galáxia animada com os poemas e as frases finais — tema claro e escuro |
 | 📜 **Histórico** (`UTILS/historico.html`) | Encontros já marcados e a lista de pendentes, por usuário |
@@ -80,6 +82,7 @@ ficar tudo empilhado na mesma página.
 | 📝 | **Bloco de Notas** | Notas pessoais com título e conteúdo, salvamento automático, busca, exclusão com confirmação em dois passos e contador no ícone. |
 | 🖼️ | **Estúdio de Fotos** | Duas áreas: **Editar foto** (recorte, rotação, ajustes, filtros, texto e elementos) e **Criar colagem** (modelos, reordenar, enquadramento). Exporta PNG/JPEG — veja a [seção própria](#estudio-de-fotos). |
 | 📅 | **Calendário** | Compromissos com título, data, horários/dia inteiro, descrição, categoria e cor. Quatro visualizações (mês, semana, dia, próximos), mini-calendário, filtros por categoria e feriados do Brasil — veja a [seção própria](#calendário). |
+| 🔄 | **Conversor de Arquivos** | Imagens, áudio, vídeo, documentos (incluindo DOCX↔PDF), planilhas, ZIP e Base64, com busca, favoritos e processamento local — veja a [seção própria](#conversor-de-arquivos). |
 
 ### Como o Bloco de Notas salva
 
@@ -291,6 +294,135 @@ A `connect-src` da CSP da página inclui `https://brasilapi.com.br`.
 | Fuso | `America/Sao_Paulo` como padrão na formatação — sem sobrescrever a preferência já salva pela conta |
 | Teclado | Setas/`Home`/`End`/`PageUp`/`PageDown` nas grades (roving tabindex), `Esc` fecha diálogos e gaveta, foco visível em tudo |
 | Acessibilidade | `role="tablist"`/`tabpanel`, `caption` oculta na tabela, rótulos em todos os campos, `role="alert"` nos erros e **Lighthouse 100/100** |
+
+---
+
+<a id="conversor-de-arquivos"></a>
+
+## 🔄 Conversor de Arquivos
+
+O **Conversor de Arquivos** (`UTILS/ConversorArquivos.html`) é o quinto app do
+launcher de Ferramentas. Ele reúne várias ferramentas de conversão em um só
+lugar, com **busca**, **filtros por categoria**, **favoritas** e **mais usadas** —
+e processa tudo **localmente no navegador**.
+
+### Privacidade (regra principal)
+
+- **Nenhum arquivo sai do dispositivo**: não há upload, API de conversão nem
+  serviço de terceiros. O nome, o conteúdo e os metadados do arquivo ficam na
+  memória da página (`Blob`/`Uint8Array`); o original nunca é alterado.
+- **Nada é persistido**: arquivos não vão para `localStorage`, `IndexedDB`,
+  cookies, cache ou banco de dados. As URLs `blob:` geradas para visualizar e
+  baixar o resultado são revogadas.
+- O `localStorage` guarda **somente** os IDs das ferramentas favoritas
+  (`conversorFavoritos`) e a contagem de uso para "Mais usadas"
+  (`conversorPreferencias`). Nunca guarda arquivos, nomes ou conteúdo.
+- As bibliotecas de conversão ficam no próprio site (`lib/conversor/`), com
+  **carregamento sob demanda** apenas quando a ferramenta precisa delas. A CSP da
+  página permite `wasm-unsafe-eval` e `worker-src blob:` (FFmpeg.wasm/PDF.js),
+  mas **nenhum host externo de conversão**.
+- A conversão funciona offline depois de carregada a página e pode ser
+  conferida no console: `__conversorDebug.relatorioRede()` mostra as chamadas e
+  os recursos carregados durante a última conversão (`semChamadasDeRede` e
+  `semRecursosExternos`).
+
+### Conversões suportadas
+
+O catálogo só mostra o que está implementado; a saída AVIF aparece apenas nos
+navegadores capazes de codificá-la (o Chromium atual não codifica AVIF via
+canvas, então lá as saídas são PNG/JPEG/WebP/BMP/GIF).
+
+| Categoria | Entrada | Saídas | Observações |
+|-----------|---------|--------|-------------|
+| 🖼️ **Imagens** | PNG, JPEG/JPG, WebP, AVIF, BMP, GIF, SVG | PNG, JPEG, WebP, BMP, GIF (AVIF quando o navegador codifica) | Redimensionamento proporcional, qualidade, fundo branco para JPEG/BMP, SVG rasterizado (sem carregar fontes/imagens externas), GIF estático (1º quadro na entrada) |
+| 🎵 **Áudio** | WAV, MP3, OGG, FLAC, M4A/AAC (decodificação nativa do navegador) | MP3, WAV | Bitrate e canais configuráveis; WAV PCM 16 bits; o navegador precisa suportar decodificar a entrada |
+| 🎬 **Vídeo** | MP4, WebM, MOV, AVI, MKV | MP4 (H.264/AAC), WebM (VP8/Vorbis), MP3 (extração de áudio) | FFmpeg.wasm local (~31 MB, sob demanda), qualidade, barra indeterminada honesta, cancelamento imediato |
+| 📄 **Documentos** | TXT, HTML, Markdown, DOCX, PDF | TXT, HTML, Markdown, DOCX, PDF | DOCX→PDF via Mammoth + html2canvas + jsPDF; PDF→TXT/DOCX via PDF.js (texto); PDF protegido por senha ou sem texto mostra erro claro; PDF pesado/complexo pode perder layout |
+| 📊 **Planilhas** | CSV, XLSX, ODS, JSON, HTML | CSV, XLSX, ODS, JSON, HTML | CSV com delimitador e codificação (UTF-8/Windows-1252) ajustáveis, BOM opcional; JSON em lista de objetos ou lista de listas; fórmulas não são recalculadas |
+| 🗜️ **Compactação** | Vários arquivos → ZIP; ZIP → arquivos | ZIP criado/extraído | Níveis 0–9; nomes sanitizados (sem `..`, caminhos absolutos ou separadores), duplicados renomeados; nada é executado |
+| ✨ **Outros** | Texto → Base64; Base64 → texto | `.txt` | Codificação UTF-8; Base64 inválido ou binário não-UTF-8 gera mensagem clara |
+
+### Como usar
+
+1. **Escolha a conversão** no catálogo (busca por nome, formato, categoria ou
+   apelido, ignorando maiúsculas e acentos) ou use os filtros de categoria.
+2. **Arraste o arquivo** para a área de seleção ou clique para escolher. O app
+   mostra nome, formato, tamanho e valida o conteúdo pelos magic bytes antes de
+   converter.
+3. **Escolha a saída e as opções** (formato de saída, qualidade, bitrate,
+   redimensionamento, delimitador, codificação etc.). Só aparecem opções válidas
+   para a conversão escolhida, junto com os avisos de perda.
+4. **Converta** acompanhando o progresso (determinado quando o motor informa
+   etapas reais; indeterminado no vídeo/FFmpeg). É possível **cancelar** no meio:
+   o worker é encerrado e o original fica intacto.
+5. **Baixe o resultado** com nome e extensão coerentes, ou clique em
+   **Converter outro arquivo** para recomeçar sem recarregar a página.
+
+Ações extras: **favoritar** uma ferramenta (estrela; fica na seção "Favoritas" no
+topo e no botão da tela de conversão), **Mais usadas** (top 6 por contagem de
+uso), **Voltar** (`Ferramentas.html`) e alternância de **tema claro/escuro**.
+No celular, o layout vira coluna única com alvos grandes e sem rolagem
+horizontal.
+
+### Limites e avisos
+
+| Categoria | Limite por arquivo/tarefa |
+|-----------|---------------------------|
+| Imagem | 30 MB e 50 megapixels |
+| Áudio | 40 MB e 10 minutos |
+| Vídeo | 150 MB |
+| Documento | 50 MB (PDF: até 500 páginas para extração de texto) |
+| Planilha | 50 MB |
+| Outros (Base64) | 10 MB |
+| Criar ZIP | 50 arquivos, 200 MB no total |
+| Extrair ZIP | 100 MB compactado, 300 MB descompactado, 2000 arquivos |
+
+Os limites e os avisos de perda aparecem na interface antes de converter
+(metadados não são copiados em imagens, formatos com perda, GIF estático,
+texto de PDF não pesquisável em PDFs montados com html2canvas etc.).
+
+### Bibliotecas locais (`lib/conversor/`)
+
+| Biblioteca | Uso | Tamanho aprox. | Licença |
+|------------|-----|----------------|---------|
+| `fflate.js` | ZIP (criar/extrair) e pacotes OOXML | 33 KB | MIT |
+| `gifenc.global.js` | Codificação GIF | 9 KB | MIT |
+| `lame.min.js` | Codificação MP3 | 152 KB | LGPL |
+| `pdf.min.js` + `pdf.worker.min.js` | Leitura de PDF (texto) | 1,4 MB | Apache-2.0 |
+| `mammoth.browser.min.js` | Leitura de DOCX | 627 KB | BSD-2-Clause |
+| `jspdf.umd.min.js` | Geração de PDF | 356 KB | MIT |
+| `html2canvas.min.js` | Renderização HTML para PDF | 194 KB | MIT |
+| `marked.min.js` | Markdown → HTML | 35 KB | MIT |
+| `turndown.js` | HTML → Markdown | 26 KB | MIT |
+| `xlsx.full.min.js` | Leitura/escrita de planilhas (SheetJS) | 861 KB | Apache-2.0 |
+| `ffmpeg-core.js` + `ffmpeg-core.wasm` | Vídeo (FFmpeg.wasm single-thread) | 31 MB | build oficial `@ffmpeg/core` (GPL/LGPL conforme build) |
+
+Os textos de licença estão em `lib/conversor/LICENSES/`. Nenhuma biblioteca é
+carregada de CDN: todas são servidas pelo próprio site e só sob demanda.
+
+### Detalhes técnicos
+
+| Arquivo | Papel |
+|---------|-------|
+| `JS/conversor-catalogo.js` | Fonte única do catálogo (ferramentas, formatos, opções, avisos, limites, recursos, busca) |
+| `JS/conversor-validacao.js` | Magic bytes, limites, texto, nomes, ZIP, carregamento de imagem e respostas de erro amigáveis |
+| `JS/conversor-rede.js` | Monitor de rede durante a conversão (`relatorioRede`) |
+| `JS/conversor-recurso.js` | Carregamento sob demanda das libs e detecção de capacidades (ex.: AVIF) |
+| `JS/conversor-trabalho.js` | Cliente de worker por tarefa; cancelamento via `AbortSignal` encerra o worker |
+| `JS/conversor-worker.js` | Worker: imagem (canvas/GIF), ZIP, planilha, áudio (Web Audio + LAME), vídeo (FFmpeg.wasm) |
+| `JS/conversor-imagem.js` | Imagem via canvas/Bitmap (inclusive SVG) e geração de saídas |
+| `JS/conversor-audio.js` | Decodificação nativa e exportação MP3/WAV |
+| `JS/conversor-video.js` | FFmpeg.wasm (single-thread) com logs reais e mapeamento de erros |
+| `JS/conversor-planilha.js` | CSV/XLSX/ODS/JSON/HTML (SheetJS + fflate) |
+| `JS/conversor-zip.js` | Criar e extrair ZIP com sanitização de caminhos |
+| `JS/conversor-texto.js` | TXT/HTML/MD/DOCX/PDF e Base64 |
+| `JS/conversor.js` | Controlador: catálogo, busca, favoritos, tela de conversão, histórico e `__conversorDebug` |
+| `CSS/conversor-arquivos.css` | Tema do app (claro/escuro), grade por categoria, estados, responsivo até 640 px e `prefers-reduced-motion` |
+
+Acessibilidade: busca rotulada, filtros com contadores, `role="status"` para
+anúncios, `role="alert"` nos erros, `role="progressbar"` com valores/indeterminado,
+foco visível, dropzone operável por teclado e navegação por hash
+(`#/docx-para-pdf` etc.). O botão **Voltar** leva a `Ferramentas.html`.
 
 ---
 
@@ -797,6 +929,7 @@ PortoSeguro/
 │   ├── ferramentas.css     # Estilos do launcher de apps
 │   ├── estudio-fotos.css   # Estilos do Estúdio de Fotos
 │   ├── calendario.css      # Estilos do Calendário
+│   ├── conversor-arquivos.css # Estilos do Conversor de Arquivos
 │   ├── admin.css           # Estilos da área de administração
 │   └── login.css           # Estilos da tela de login
 ├── JS/
@@ -811,6 +944,19 @@ PortoSeguro/
 │   ├── calendario-comum.js # Calendário: datas pt-BR, fuso, categorias, validação
 │   ├── calendario-feriados.js # Calendário: BrasilAPI + cache por ano/UF
 │   ├── calendario.js       # Calendário: controlador (visualizações, CRUD, filtros)
+│   ├── conversor.js        # Conversor: controlador (catálogo, busca, favoritos, conversão)
+│   ├── conversor-catalogo.js   # Conversor: catálogo, formatos, opções, limites, avisos
+│   ├── conversor-validacao.js  # Conversor: magic bytes, limites, nomes, ZIP, imagens
+│   ├── conversor-rede.js       # Conversor: monitor de rede (relatorioRede)
+│   ├── conversor-recurso.js    # Conversor: carregamento local sob demanda e capacidades
+│   ├── conversor-trabalho.js   # Conversor: worker por tarefa + cancelamento
+│   ├── conversor-worker.js     # Conversor: worker (imagem, ZIP, planilha, áudio, vídeo)
+│   ├── conversor-imagem.js     # Conversor: motor de imagens
+│   ├── conversor-audio.js      # Conversor: motor de áudio
+│   ├── conversor-video.js      # Conversor: motor de vídeo (FFmpeg.wasm)
+│   ├── conversor-planilha.js   # Conversor: motor de planilhas
+│   ├── conversor-zip.js        # Conversor: motor de ZIP
+│   ├── conversor-texto.js      # Conversor: documentos (TXT/HTML/MD/DOCX/PDF) e Base64
 │   ├── login.js            # Lógica da tela de login (Supabase Auth)
 │   ├── sobre.js            # Lógica da página sobre
 │   ├── theme.js            # Gerenciador de tema claro/escuro
@@ -834,13 +980,18 @@ PortoSeguro/
 │   └── VERIFICACAO.sql     # Query read-only de auditoria das policies
 ├── UTILS/
 │   ├── Login.html          # Tela de login (Google + E-mail/Senha)
-│   ├── Ferramentas.html    # Launcher de apps (calculadora + notas + estúdio + calendário)
+│   ├── Ferramentas.html    # Launcher de apps (calculadora + notas + estúdio + calendário + conversor)
 │   ├── EstudioFotos.html   # Estúdio de Fotos (editar foto + criar colagem)
 │   ├── Calendario.html     # Calendário (compromissos + feriados do Brasil)
+│   ├── ConversorArquivos.html # Conversor de Arquivos (100% local no navegador)
 │   ├── Admin.html          # Área admin (tipos + encontros + poemas)
 │   ├── historico.html      # Página de histórico/pendentes
 │   ├── Poemas.html         # Página de poemas
 │   └── Sobre.html          # Página sobre
+├── lib/
+│   └── conversor/          # Bibliotecas locais do Conversor (fflate, gifenc, lamejs,
+│                           # PDF.js, Mammoth, jsPDF, html2canvas, marked, turndown,
+│                           # SheetJS, FFmpeg.wasm core) + LICENSES/
 ├── .gitignore              # Exclui .venv, node_modules, logs, .env
 ├── README.md               # Este arquivo
 └── LICENSE

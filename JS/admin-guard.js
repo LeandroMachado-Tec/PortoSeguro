@@ -22,9 +22,9 @@
 import {
     getSupabaseClient,
     isSupabaseConfigured
-} from './supabase-config.js?v=20';
+} from './supabase-config.js?v=21';
 
-import { validarSessaoAtual } from './auth-guard.js?v=20';
+import { validarSessaoAtual } from './auth-guard.js?v=21';
 
 // ============================================================
 // CONFIGURAÇÃO

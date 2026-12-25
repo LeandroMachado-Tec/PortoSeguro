@@ -17,7 +17,7 @@
 import {
     getSupabaseClient,
     isSupabaseConfigured
-} from './supabase-config.js?v=20';
+} from './supabase-config.js?v=21';
 
 // ============================================================
 // UTILITÁRIOS

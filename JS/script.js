@@ -22,21 +22,21 @@ import {
     isSupabaseConfigured,
     obterUsuario,
     observarAuth
-} from './data.js?v=20';
+} from './data.js?v=21';
 
 import {
     aplicarFotoPerfilNaMarca,
     restaurarMarcaPadrao,
     carregarMarcaComFoto,
     observarMarcaCompartilhada
-} from './brand.js?v=20';
+} from './brand.js?v=21';
 
 import {
     validarSessaoAtual,
     mensagemAcessoNegado
-} from './auth-guard.js?v=20';
+} from './auth-guard.js?v=21';
 
-import { ehAdmin } from './admin-guard.js?v=20';
+import { ehAdmin } from './admin-guard.js?v=21';
 
 console.log('[script.js] Imports carregados');
 
@@ -132,7 +132,7 @@ async function inicializar() {
             }
 
             // Migra dados locais para Supabase se necessário
-            const { migrarDadosLocalParaSupabase } = await import('./data.js?v=20');
+            const { migrarDadosLocalParaSupabase } = await import('./data.js?v=21');
             await migrarDadosLocalParaSupabase();
             // Recarrega foto do Supabase
             await carregarFotoPerfilSalva();

@@ -157,6 +157,10 @@ a.app-tile:hover {
     background: linear-gradient(150deg, #9fd3c7 0%, #4f9a8d 50%, #8d3544 100%);
 }
 
+.app-tile--pdf .app-icone {
+    background: linear-gradient(150deg, #f2a9b3 0%, #c9657a 52%, #5c2a3a 100%);
+}
+
 /* ---------- Nome e descrição ---------- */
 
 .app-nome {

@@ -21,6 +21,7 @@
 - [🖼️ Estúdio de Fotos](#estudio-de-fotos)
 - [📅 Calendário](#calendário)
 - [🔄 Conversor de Arquivos](#conversor-de-arquivos)
+- [📑 Editor de PDF](#editor-de-pdf)
 - [🛡️ Área de administração](#área-de-administração)
 - [🚀 Deploy no GitHub Pages](#deploy-no-github-pages)
 - [☁️ Integração com o Supabase](#integração-com-o-supabase)
@@ -44,10 +45,11 @@
 | Página | O que é |
 |--------|---------|
 | 🏠 **Início** (`index.html`) | Sorteio de um "encontro" (romântico, comida, passeio ou música), menu, foto de perfil e login |
-| 🧰 **Ferramentas** (`UTILS/Ferramentas.html`) | Launcher com a **Calculadora**, o **Bloco de Notas**, o **Estúdio de Fotos**, o **Calendário** e o **Conversor de Arquivos** — cada uma abre sua própria tela |
+| 🧰 **Ferramentas** (`UTILS/Ferramentas.html`) | Launcher com a **Calculadora**, o **Bloco de Notas**, o **Estúdio de Fotos**, o **Calendário**, o **Conversor de Arquivos** e o **Editor de PDF** — cada uma abre sua própria tela |
 | 🖼️ **Estúdio de Fotos** (`UTILS/EstudioFotos.html`) | Editar foto (recorte, ajustes, filtros, texto e elementos) e criar colagem — tudo no navegador, sem enviar nada para a internet |
 | 📅 **Calendário** (`UTILS/Calendario.html`) | Compromissos por categoria em visualizações de **mês, semana, dia e próximos**, com os **feriados do Brasil** (BrasilAPI) |
 | 🔄 **Conversor de Arquivos** (`UTILS/ConversorArquivos.html`) | Converte imagens, áudio, vídeo, documentos (DOCX, PDF, TXT, HTML, Markdown), planilhas, ZIP e Base64 — **100% no navegador**, sem enviar arquivos para servidores |
+| 📑 **Editor de PDF** (`UTILS/EditorPdf.html`) | Organiza, gira, exclui, reordena, divide e junta PDFs com miniaturas reais — **100% em memória no navegador**, sem enviar nem salvar arquivos |
 | 🛡️ **Administração** (`UTILS/Admin.html`) | Área **só para contas admin**: gerencia os **tipos de encontro**, os **encontros** e os **poemas** |
 | 💌 **Poemas** (`UTILS/Poemas.html`) | Galáxia animada com os poemas e as frases finais — tema claro e escuro |
 | 📜 **Histórico** (`UTILS/historico.html`) | Encontros já marcados e a lista de pendentes, por usuário |
@@ -83,6 +85,7 @@ ficar tudo empilhado na mesma página.
 | 🖼️ | **Estúdio de Fotos** | Duas áreas: **Editar foto** (recorte, rotação, ajustes, filtros, texto e elementos) e **Criar colagem** (modelos, reordenar, enquadramento). Exporta PNG/JPEG — veja a [seção própria](#estudio-de-fotos). |
 | 📅 | **Calendário** | Compromissos com título, data, horários/dia inteiro, descrição, categoria e cor. Quatro visualizações (mês, semana, dia, próximos), mini-calendário, filtros por categoria e feriados do Brasil — veja a [seção própria](#calendário). |
 | 🔄 | **Conversor de Arquivos** | Imagens, áudio, vídeo, documentos (incluindo DOCX↔PDF), planilhas, ZIP e Base64, com busca, favoritos e processamento local — veja a [seção própria](#conversor-de-arquivos). |
+| 📑 | **Editor de PDF** | Organiza páginas com miniaturas reais (seleção, rotação, reordenação, exclusão, desfazer/refazer), divide em páginas escolhidas, intervalos ou uma por arquivo e junta vários PDFs — veja a [seção própria](#editor-de-pdf). |
 
 ### Como o Bloco de Notas salva
 
@@ -423,6 +426,130 @@ Acessibilidade: busca rotulada, filtros com contadores, `role="status"` para
 anúncios, `role="alert"` nos erros, `role="progressbar"` com valores/indeterminado,
 foco visível, dropzone operável por teclado e navegação por hash
 (`#/docx-para-pdf` etc.). O botão **Voltar** leva a `Ferramentas.html`.
+
+---
+
+<a id="editor-de-pdf"></a>
+
+## 📑 Editor de PDF
+
+O **Editor e Organizador de PDF** (`UTILS/EditorPdf.html`) é o sexto app do
+launcher de Ferramentas. Ele abre um ou mais PDFs e permite **reordenar, girar,
+excluir, dividir e juntar páginas** com miniaturas reais, tudo no navegador.
+
+### Privacidade (regra principal)
+
+- **Nenhum arquivo sai do dispositivo.** O PDF inteiro, as páginas, as
+  miniaturas, os nomes e os resultados ficam apenas na memória do navegador
+  durante a sessão. Não há upload, Supabase, API, analytics nem telemetria.
+- **Nada é gravado em armazenamento persistente.** O app não usa
+  `localStorage`, `sessionStorage`, IndexedDB, cookies ou Cache Storage para
+  guardar PDFs, páginas, nomes ou resultados. Recarregar ou fechar a página
+  descarta a sessão — por isso o aviso visível pede para **baixar o resultado
+  antes de sair**.
+- A CSP da página não permite scripts, estilos, fontes ou conexões externas:
+  `default-src 'self'`, `script-src 'self'`, `worker-src 'self' blob:`,
+  `style-src 'self'`, `img-src 'self' data: blob:`, `connect-src 'self' blob:`,
+  `object-src 'none'`. As bibliotecas são servidas pelo próprio site.
+- O carregamento das bibliotecas de PDF acontece **sob demanda** a partir de
+  `lib/pdf-editor/` e `lib/conversor/`; o worker do PDF.js roda a partir de um
+  blob local.
+
+### O que dá para fazer
+
+| Ação | Como funciona |
+|------|---------------|
+| **Abrir PDFs** | Botão **Escolher PDFs**, botões **Adicionar PDFs** ou arrastando arquivos para qualquer lugar da página (o overlay indica quando soltar). Vários arquivos por vez são aceitos. |
+| **Ver páginas** | Miniaturas reais geradas pelo PDF.js sob demanda (só as visíveis são renderizadas), com número da página, indicação de origem quando a ordem mudou e selo de rotação. |
+| **Selecionar** | Clique/toque na miniatura (funciona como botão de alternância com `aria-pressed`) ou use **Selecionar todas** / **Limpar seleção**. Cada documento tem a própria seleção. |
+| **Girar** | Botões **Girar ↺** / **Girar ↻** giram em 90° as páginas selecionadas; cada miniatura também tem os próprios botões de giro. A rotação fica salva por página e entra no PDF gerado. |
+| **Reordenar** | Arraste e solte uma miniatura (indicador de “antes/depois” em rosa) ou use os botões **Mover ↑** / **Mover ↓**, tanto os da barra para as selecionadas quanto os de cada página. O histórico guarda até 40 alterações por documento. |
+| **Excluir** | Botão **Excluir** (selecionadas) ou lixeira de cada página. Sempre pede confirmação em um diálogo acessível; excluir todas as páginas é bloqueado com mensagem clara. |
+| **Desfazer / Refazer / Descartar** | **Desfazer** e **Refazer** percorrem o histórico do documento ativo; **Descartar alterações** (com confirmação) volta o documento ao PDF original, mantendo o arquivo do dispositivo intacto. |
+| **Dividir** | No painel lateral, escolha entre **Páginas escolhidas** (um PDF com as páginas informadas), **Intervalos de páginas** (um PDF por intervalo) ou **Uma página por arquivo** (um PDF por página). A prévia ao vivo mostra o plano antes de gerar. |
+| **Juntar PDFs** | Na aba **Juntar PDFs**, os documentos entram na ordem da lista; use ↑/↓ para reordenar e a lixeira para remover da sessão. O PDF final incorpora as edições feitas no organizador (rotações, exclusões e ordem das páginas). |
+| **Baixar** | **Baixar PDF** gera uma nova cópia editada do documento ativo. **Juntar e baixar PDF** gera o PDF unido. Divisões com vários arquivos geram um **ZIP local** (fflate) e o painel de resultado lista cada arquivo para baixar individualmente. |
+| **Buscar ações** | O campo **Buscar ações** filtra e destaca os controles reais (girar, mover, excluir, selecionar, dividir, juntar, baixar, adicionar, remover, desfazer, refazer, descartar) e permite executar a ação pelo teclado. |
+
+### Resultado e downloads
+
+- O painel **Resultado** é compartilhado entre as abas e lista os arquivos
+  gerados: botão principal **Baixar ZIP** (quando há vários arquivos) ou
+  **Baixar PDF**, além de um botão **Baixar** por arquivo e o tamanho de cada um.
+- Se o documento ou a ordem mudar depois de gerar o resultado, o painel recebe
+  o selo **Desatualizado** e o aviso pede para gerar novamente — o download
+  sempre usa os bytes guardados da geração atual.
+- Nomes de saída são seguros e únicos (ex.: `documento-editado.pdf`,
+  `documento-dividido.zip`, `documento-pagina-01.pdf`) e nunca sobrescrevem o
+  arquivo original.
+- Os downloads usam `Blob` + `URL.createObjectURL` local, revogada depois.
+
+### Limites e avisos
+
+| Limite | Valor |
+|--------|-------|
+| Tamanho por PDF | 80 MB |
+| Páginas por PDF | 500 |
+| PDFs por sessão | 25 |
+| Histórico por documento | 40 alterações (desfazer/refazer) |
+| Cache de miniaturas | 400 imagens JPEG em memória (LRU) |
+
+- Arquivos sem extensão/magic bytes `%PDF-` são rejeitados com mensagem clara;
+  PDFs protegidos por senha, corrompidos ou com páginas fora do intervalo
+  informado também mostram erro amigável sem travar a sessão.
+- A validação aceita listas como `1, 3, 5-7`. Em **Páginas escolhidas**,
+  páginas repetidas são unidas sem duplicar; em **Intervalos de páginas**, cada
+  trecho informado gera um PDF. Páginas fora do total são apontadas no erro.
+
+### Computador e celular
+
+| Recurso | Computador | Celular (≤ 860 px) |
+|---------|------------|--------------------|
+| Layout | Grade ampla de miniaturas + painel lateral com documento e divisão | Uma coluna, miniaturas em grade compacta (2 colunas; 1 em telas ≤ 360 px) sem rolagem horizontal |
+| Ações de página | Barra com grupos **Páginas selecionadas** e **Histórico e ajustes** | Ações frequentes visíveis + botão **Mais ações**, que abre um painel inferior com histórico/descartar; backdrop e `Esc` fecham |
+| Seleção e movimento | Clique, arrastar e soltar, botões de ação | Toque para selecionar, botões grandes de girar/mover/excluir e botões ↑/↓ por página (não depende de arrastar) |
+| Abas | **Organizar páginas** e **Juntar PDFs** com setas Home/End | Mesmas abas, com quebra de linha e alvos de toque de 44 px |
+
+### Acessibilidade
+
+- HTML semântico: `<main>`, `<header>`, `<section>` com `aria-labelledby`,
+  abas `role="tablist"/"tab"/"tabpanel"`, grupos `role="group"`, listas `<ol>`
+  e `<ul>`, `<form>` com rótulos associados.
+- Diálogo de confirmação com `role="alertdialog"`, foco preso enquanto aberto,
+  `inert` no restante da página, foco inicial em **Cancelar** e retorno do foco
+  ao elemento de origem.
+- Foco visível (`:focus-visible`), anúncios em `role="status"` / `aria-live`,
+  erros em `role="alert"`, progresso com `role="progressbar"` e
+  `aria-valuenow`/`aria-valuetext`.
+- A busca de ações funciona só pelo teclado: digite, `↓` entra nos resultados,
+  `↑/↓/Home/End` navegam, `Enter` executa, `Esc` limpa e devolve o foco ao campo.
+- Operações longas desabilitam os controles e mostram progresso real; nenhuma
+  ação depende apenas de cor (há selos, ícones e texto).
+
+### Bibliotecas locais
+
+| Arquivo | Uso | Licença |
+|---------|-----|---------|
+| `lib/pdf-editor/pdf-lib.min.js` | Reordenar, girar, excluir, dividir e juntar páginas (leitura e gravação do PDF) | MIT — texto em `lib/pdf-editor/LICENSES/pdf-lib.txt` |
+| `lib/conversor/pdf.min.js` + `pdf.worker.min.js` | Validação, contagem de páginas e miniaturas (PDF.js) | Apache-2.0 — texto em `lib/conversor/LICENSES/` |
+| `lib/conversor/fflate.js` | Compactação ZIP local das divisões com vários arquivos | MIT — texto em `lib/conversor/LICENSES/` |
+
+### Detalhes técnicos
+
+| Arquivo | Papel |
+|---------|-------|
+| `UTILS/EditorPdf.html` | Estrutura da página e CSP restrita |
+| `CSS/editor-pdf.css` | Tema escuro marrom/preto com detalhes rosa, tokens próprios, grade de miniaturas, painel inferior móvel e `prefers-reduced-motion` |
+| `JS/editor-pdf-estado.js` | Estado da sessão (documentos, seleção, histórico limitado, divisão, nomes seguros) — sem DOM |
+| `JS/editor-pdf-pdf.js` | Operações de PDF: carregar/validar, miniaturas com cache LRU, gerar editado, dividir, juntar, criar ZIP e liberar memória |
+| `JS/editor-pdf.js` | Controlador da interface: renderização, seleção, rotação, arrastar/soltar, diálogos, busca de ações, abas, painel móvel, progresso e downloads |
+
+O estado de cada documento é `{ id, nome, tamanho, bytes, totalOriginal,
+dimensoes, paginas: [{ id, indiceOriginal, rotacao }], selecao, historico,
+futuro }`; o estado global guarda `documentos`, `ativoId`, `aba` e `resultado`.
+Cada alteração empilha um instantâneo no histórico do documento (limite 40) e
+os bytes originais ficam intactos em memória. Ao remover um documento ou fechar
+a página, os recursos do PDF.js e os bytes são liberados.
 
 ---
 
@@ -930,6 +1057,7 @@ PortoSeguro/
 │   ├── estudio-fotos.css   # Estilos do Estúdio de Fotos
 │   ├── calendario.css      # Estilos do Calendário
 │   ├── conversor-arquivos.css # Estilos do Conversor de Arquivos
+│   ├── editor-pdf.css      # Estilos do Editor de PDF (tema escuro próprio)
 │   ├── admin.css           # Estilos da área de administração
 │   └── login.css           # Estilos da tela de login
 ├── JS/
@@ -957,6 +1085,9 @@ PortoSeguro/
 │   ├── conversor-planilha.js   # Conversor: motor de planilhas
 │   ├── conversor-zip.js        # Conversor: motor de ZIP
 │   ├── conversor-texto.js      # Conversor: documentos (TXT/HTML/MD/DOCX/PDF) e Base64
+│   ├── editor-pdf.js           # Editor de PDF: controlador da interface
+│   ├── editor-pdf-estado.js    # Editor de PDF: estado, seleção, histórico e divisão
+│   ├── editor-pdf-pdf.js       # Editor de PDF: carga, miniaturas, PDFs e ZIP locais
 │   ├── login.js            # Lógica da tela de login (Supabase Auth)
 │   ├── sobre.js            # Lógica da página sobre
 │   ├── theme.js            # Gerenciador de tema claro/escuro
@@ -980,18 +1111,20 @@ PortoSeguro/
 │   └── VERIFICACAO.sql     # Query read-only de auditoria das policies
 ├── UTILS/
 │   ├── Login.html          # Tela de login (Google + E-mail/Senha)
-│   ├── Ferramentas.html    # Launcher de apps (calculadora + notas + estúdio + calendário + conversor)
+│   ├── Ferramentas.html    # Launcher de apps (calculadora + notas + estúdio + calendário + conversor + editor de PDF)
 │   ├── EstudioFotos.html   # Estúdio de Fotos (editar foto + criar colagem)
 │   ├── Calendario.html     # Calendário (compromissos + feriados do Brasil)
 │   ├── ConversorArquivos.html # Conversor de Arquivos (100% local no navegador)
+│   ├── EditorPdf.html      # Editor e Organizador de PDF (100% local, em memória)
 │   ├── Admin.html          # Área admin (tipos + encontros + poemas)
 │   ├── historico.html      # Página de histórico/pendentes
 │   ├── Poemas.html         # Página de poemas
 │   └── Sobre.html          # Página sobre
 ├── lib/
-│   └── conversor/          # Bibliotecas locais do Conversor (fflate, gifenc, lamejs,
-│                           # PDF.js, Mammoth, jsPDF, html2canvas, marked, turndown,
-│                           # SheetJS, FFmpeg.wasm core) + LICENSES/
+│   ├── conversor/          # Bibliotecas locais do Conversor (fflate, gifenc, lamejs,
+│   │                       # PDF.js, Mammoth, jsPDF, html2canvas, marked, turndown,
+│   │                       # SheetJS, FFmpeg.wasm core) + LICENSES/
+│   └── pdf-editor/         # pdf-lib 1.17.1 (MIT) + LICENSES/pdf-lib.txt do Editor de PDF
 ├── .gitignore              # Exclui .venv, node_modules, logs, .env
 ├── README.md               # Este arquivo
 └── LICENSE

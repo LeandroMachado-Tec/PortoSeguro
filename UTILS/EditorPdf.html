@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8d3544">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171514">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Editor e Organizador de PDF do PortoSeguro: reordene, gire, exclua, divida e junte PDFs direto no navegador, sem enviar arquivos para servidores e sem salvar nada no navegador.">
+    <!-- CSP: processamento 100% local. Só o próprio site (libs locais + worker do PDF.js); nenhum host externo, analytics ou banco de dados. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';">
+
+    <title>Porto Seguro | Editor de PDF</title>
+
+    <link rel="stylesheet" href="../CSS/style.css?v=21">
+    <link rel="stylesheet" href="../CSS/ferramentas.css?v=21">
+    <link rel="stylesheet" href="../CSS/editor-pdf.css?v=21">
+
+    <!-- Aplica o tema salvo antes da renderização (evita flash) -->
+    <script src="../JS/security.js?v=21"></script>
+    <script src="../JS/theme.js?v=21"></script>
+</head>
+<body data-theme-color-claro="#8d3544" data-theme-color-escuro="#171514">
+    <main id="pdf-app-raiz" class="date-app editor-pdf-app">
+        <div class="shell shell-editor-pdf">
+            <header class="topbar">
+                <a href="Ferramentas.html" class="back-btn" aria-label="Voltar para os meus aplicativos">
+                    <span class="back-text">Voltar</span>
+                </a>
+                <div class="brand">
+                    <span class="brand-mark" aria-hidden="true">R + PP</span>
+                    <span>Porto Seguro</span>
+                </div>
+
+                <button
+                    id="theme-toggle"
+                    type="button"
+                    class="theme-toggle"
+                    aria-label="Alternar tema claro e escuro"
+                    title="Alternar tema"
+                >
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.6 8.6 0 1 0 10.8 10.8Z" />
+                    </svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4.3" />
+                        <path d="M12 2.7v2.1M12 19.2v2.1M4.7 4.7l1.5 1.5M17.8 17.8l1.5 1.5M4.7 17.8l1.5-1.5M17.8 6.2l-1.5 1.5M2.7 12h2.1M19.2 12h2.1M4.7 19.3l1.5-1.5M17.8 6.2l1.5-1.5" />
+                    </svg>
+                </button>
+            </header>
+
+            <!-- ============ APRESENTAÇÃO + PRIVACIDADE ============ -->
+            <section class="pdf-intro" aria-labelledby="pdf-titulo-pagina">
+                <div class="pdf-intro-texto">
+                    <p class="eyebrow">Editor e Organizador de PDF</p>
+                    <h1 id="pdf-titulo-pagina">Seus PDFs em ordem, só no seu navegador</h1>
+                    <p class="intro-copy">
+                        Reordene, gire, exclua, divida e junte PDFs com miniaturas reais.
+                        O original nunca é alterado.
+                    </p>
+                </div>
+                <p class="pdf-privacidade" role="note">
+                    <span class="pdf-privacidade-icone" aria-hidden="true">🔒</span>
+                    <span>
+                        <strong>Tudo fica no seu dispositivo.</strong> Os PDFs são processados localmente,
+                        não são enviados para servidores nem salvos no navegador.
+                        <strong>Baixe o resultado antes de sair ou recarregar a página.</strong>
+                    </span>
+                </p>
+            </section>
+
+            <!-- ============ BUSCAR AÇÕES ============ -->
+            <section class="pdf-busca" aria-labelledby="pdf-busca-label">
+                <div class="pdf-busca-campo">
+                    <label id="pdf-busca-label" class="pdf-busca-label" for="pdf-busca">Buscar ações</label>
+                    <div class="pdf-busca-wrap">
+                        <span class="pdf-busca-icone" aria-hidden="true">🔎</span>
+                        <input
+                            id="pdf-busca"
+                            class="pdf-busca-input"
+                            type="search"
+                            placeholder="girar, dividir, juntar, mover, baixar…"
+                            autocomplete="off"
+                            autocapitalize="off"
+                            spellcheck="false"
+                            enterkeyhint="search"
+                            aria-describedby="pdf-busca-dica"
+                            aria-controls="pdf-busca-resultados"
+                        >
+                        <button id="pdf-busca-limpar" type="button" class="pdf-busca-limpar" aria-label="Limpar busca de ações" hidden>✕</button>
+                    </div>
+                </div>
+                <p id="pdf-busca-dica" class="pdf-busca-dica">
+                    Digite para filtrar e destacar ações. Use <kbd>↓</kbd> para ir aos resultados e <kbd>Esc</kbd> para limpar.
+                </p>
+                <p id="pdf-busca-status" class="visually-hidden" role="status" aria-live="polite"></p>
+                <div id="pdf-busca-resultados" class="pdf-busca-resultados" role="region" aria-label="Ações encontradas" hidden></div>
+            </section>
+
+            <!-- ============ MENSAGENS E PROGRESSO ============ -->
+            <div id="pdf-erro-global" class="pdf-alerta" role="alert" tabindex="-1" hidden>
+                <span class="pdf-alerta-icone" aria-hidden="true">⚠️</span>
+                <span id="pdf-erro-global-texto" class="pdf-alerta-texto"></span>
+                <button id="pdf-erro-global-fechar" type="button" class="pdf-alerta-fechar" aria-label="Fechar mensagem de erro">✕</button>
+            </div>
+
+            <div id="pdf-progresso" class="pdf-progresso" hidden>
+                <div class="pdf-progresso-topo">
+                    <span id="pdf-progresso-texto" class="pdf-progresso-texto">Processando…</span>
+                    <span id="pdf-progresso-pct" class="pdf-progresso-pct">0%</span>
+                </div>
+                <div
+                    id="pdf-progressbar"
+                    class="pdf-progressbar"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow="0"
+                    aria-labelledby="pdf-progresso-texto"
+                >
+                    <span id="pdf-progressbar-fill" class="pdf-progressbar-fill"></span>
+                </div>
+            </div>
+
+            <p id="pdf-anuncio" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+
+            <!-- Entrada de arquivos compartilhada (nunca enviada para fora) -->
+            <input
+                id="pdf-arquivo-input"
+                class="visually-hidden"
+                type="file"
+                accept="application/pdf,.pdf"
+                multiple
+                tabindex="-1"
+                aria-hidden="true"
+            >
+
+            <!-- ============ ESTADO VAZIO ============ -->
+            <section id="pdf-vazio" class="pdf-vazio" aria-labelledby="pdf-vazio-titulo">
+                <div id="pdf-dropzone" class="pdf-dropzone">
+                    <div class="pdf-dropzone-icone" aria-hidden="true">📄</div>
+                    <p class="eyebrow">Comece aqui</p>
+                    <h2 id="pdf-vazio-titulo">Abra um ou mais PDFs</h2>
+                    <p class="pdf-dropzone-texto">
+                        Arraste arquivos PDF para qualquer lugar desta área ou escolha do seu dispositivo.
+                    </p>
+                    <button id="pdf-escolher" type="button" class="pdf-btn pdf-btn--primario pdf-btn--grande" data-acao="abrir">
+                        <span aria-hidden="true">＋</span> Escolher PDFs
+                    </button>
+                    <p class="pdf-dropzone-dica">
+                        Aceita vários arquivos · até 80 MB e 500 páginas por PDF · processamento local
+                    </p>
+                </div>
+
+                <ul class="pdf-recursos" aria-label="O que você pode fazer">
+                    <li>
+                        <span class="pdf-recurso-icone" aria-hidden="true">🗂️</span>
+                        <strong>Organize</strong>
+                        <span>Arraste miniaturas ou use os botões para reordenar, girar e excluir páginas.</span>
+                    </li>
+                    <li>
+                        <span class="pdf-recurso-icone" aria-hidden="true">✂️</span>
+                        <strong>Divida</strong>
+                        <span>Escolha páginas, intervalos ou gere um PDF por página, com ZIP local.</span>
+                    </li>
+                    <li>
+                        <span class="pdf-recurso-icone" aria-hidden="true">🔗</span>
+                        <strong>Junte</strong>
+                        <span>Adicione vários PDFs, defina a ordem dos documentos e baixe o PDF unido.</span>
+                    </li>
+                </ul>
+            </section>
+
+            <!-- ============ SESSÃO COM DOCUMENTOS ============ -->
+            <section id="pdf-sessao" class="pdf-sessao" aria-label="Sessão de edição de PDF" hidden>
+                <div class="pdf-abas" role="tablist" aria-label="Áreas do editor">
+                    <button
+                        id="pdf-aba-organizar"
+                        type="button"
+                        class="pdf-aba is-ativa"
+                        role="tab"
+                        aria-selected="true"
+                        aria-controls="pdf-painel-organizar"
+                        tabindex="0"
+                    >
+                        <span aria-hidden="true">🗂️</span> Organizar páginas
+                        <span id="pdf-aba-organizar-badge" class="pdf-aba-badge" aria-hidden="true">0</span>
+                    </button>
+                    <button
+                        id="pdf-aba-juntar"
+                        type="button"
+                        class="pdf-aba"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="pdf-painel-juntar"
+                        tabindex="-1"
+                    >
+                        <span aria-hidden="true">🔗</span> Juntar PDFs
+                        <span id="pdf-aba-juntar-badge" class="pdf-aba-badge" aria-hidden="true">0</span>
+                    </button>
+                </div>
+
+                <!-- Resultado compartilhado entre as duas abas -->
+                <section id="pdf-resultado" class="pdf-resultado" aria-labelledby="pdf-resultado-titulo" tabindex="-1" hidden>
+                    <div class="pdf-resultado-cabecalho">
+                        <div class="pdf-resultado-titulos">
+                            <p class="pdf-resultado-sobretitulo">Resultado</p>
+                            <h2 id="pdf-resultado-titulo" class="pdf-resultado-titulo">
+                                <span aria-hidden="true">✅</span>
+                                <span id="pdf-resultado-resumo">Arquivo pronto</span>
+                            </h2>
+                        </div>
+                        <span id="pdf-resultado-selo" class="pdf-selo pdf-selo--aviso" hidden>Desatualizado</span>
+                        <button id="pdf-resultado-fechar" type="button" class="pdf-resultado-fechar" aria-label="Fechar resultado">✕</button>
+                    </div>
+                    <p id="pdf-resultado-descricao" class="pdf-resultado-descricao"></p>
+                    <p id="pdf-resultado-aviso" class="pdf-resultado-aviso" role="status" hidden>
+                        O documento ou a ordem mudou depois que este resultado foi gerado. Gere novamente para baixar uma versão atualizada.
+                    </p>
+                    <div id="pdf-resultado-acoes" class="pdf-resultado-acoes"></div>
+                    <ul id="pdf-resultado-arquivos" class="pdf-resultado-arquivos" aria-label="Arquivos gerados" hidden></ul>
+                </section>
+
+                <!-- ============ ABA 1: ORGANIZAR ============ -->
+                <section
+                    id="pdf-painel-organizar"
+                    class="pdf-painel"
+                    role="tabpanel"
+                    aria-labelledby="pdf-aba-organizar"
+                    tabindex="-1"
+                >
+                    <div class="pdf-editor-grid">
+                        <div class="pdf-workspace">
+                            <div class="pdf-doc-barra">
+                                <div class="pdf-doc-ident">
+                                    <span class="pdf-doc-icone" aria-hidden="true">📄</span>
+                                    <div class="pdf-doc-textos">
+                                        <h2 id="pdf-doc-nome" class="pdf-doc-nome" tabindex="-1">documento.pdf</h2>
+                                        <p id="pdf-doc-resumo" class="pdf-doc-resumo">0 páginas · nenhuma selecionada</p>
+                                    </div>
+                                </div>
+                                <div class="pdf-doc-botoes">
+                                    <button id="pdf-adicionar" type="button" class="pdf-btn pdf-btn--secundario" data-acao="abrir">
+                                        <span aria-hidden="true">＋</span> Adicionar PDFs
+                                    </button>
+                                    <button id="pdf-baixar" type="button" class="pdf-btn pdf-btn--primario" data-acao="baixar">
+                                        <span aria-hidden="true">⬇</span> <span id="pdf-baixar-texto">Baixar PDF</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="pdf-barra-acoes" role="group" aria-label="Ações de edição">
+                                <div class="pdf-grupo pdf-grupo--editar" role="group" aria-label="Editar páginas selecionadas">
+                                    <span class="pdf-grupo-rotulo">Páginas selecionadas</span>
+                                    <div class="pdf-grupo-botoes">
+                                        <button
+                                            id="pdf-girar-esq"
+                                            type="button"
+                                            class="pdf-btn pdf-btn--acao"
+                                            data-acao="girar-esquerda"
+                                            aria-label="Girar páginas selecionadas 90 graus para a esquerda"
+                                            title="Girar selecionadas 90° para a esquerda"
+                                            disabled
+                                        >
+                                            <span class="pdf-btn-icone" aria-hidden="true">↺</span> Girar ↺
+                                        </button>
+                                        <button
+                                            id="pdf-girar-dir"
+                                            type="button"
+                                            class="pdf-btn pdf-btn--acao"
+                                            data-acao="girar-direita"
+                                            aria-label="Girar páginas selecionadas 90 graus para a direita"
+                                            title="Girar selecionadas 90° para a direita"
+                                            disabled
+                                        >
+                                            <span class="pdf-btn-icone" aria-hidden="true">↻</span> Girar ↻
+                                        </button>
+                                        <button
+                                            id="pdf-mover-cima"
+                                            type="button"
+                                            class="pdf-btn pdf-btn--acao"
+                                            data-acao="mover-cima"
+                                            aria-label="Mover páginas selecionadas para cima"
+                                            title="Mover selecionadas para cima"
+                                            disabled
+                                        >
+                                            <span class="pdf-btn-icone" aria-hidden="true">↑</span> Mover ↑
+                                        </button>
+                                        <button
+                                            id="pdf-mover-baixo"
+                                            type="button"
+                                            class="pdf-btn pdf-btn--acao"
+                                            data-acao="mover-baixo"
+                                            aria-label="Mover páginas selecionadas para baixo"
+                                            title="Mover selecionadas para baixo"
+                                            disabled
+                                        >
+                                            <span class="pdf-btn-icone" aria-hidden="true">↓</span> Mover ↓
+                                        </button>
+                                        <button
+                                            id="pdf-excluir"
+                                            type="button"
+                                            class="pdf-btn pdf-btn--acao pdf-btn--perigo"
+                                            data-acao="excluir"
+                                            aria-label="Excluir páginas selecionadas"
+                                            title="Excluir selecionadas"
+                                            disabled
+                                        >
+                                            <span class="pdf-btn-icone" aria-hidden="true">🗑</span> Excluir
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <button
+                                    id="pdf-mais-toggle"
+                                    type="button"
+                                    class="pdf-btn pdf-btn--secundario pdf-mais-toggle"
+                                    aria-expanded="false"
+                                    aria-controls="pdf-mais-acoes"
+                                >
+                                    <span aria-hidden="true">⋯</span> Mais ações
+                                </button>
+
+                                <div
+                                    id="pdf-mais-acoes"
+                                    class="pdf-grupo pdf-grupo--historico"
+                                    role="group"
+                                    aria-label="Histórico e ajustes"
+                                >
+                                    <div class="pdf-mais-cabecalho">
+                                        <span id="pdf-mais-titulo" class="pdf-grupo-rotulo">Histórico e ajustes</span>
+                                        <button id="pdf-mais-fechar" type="button" class="pdf-mais-fechar" aria-label="Fechar mais ações">✕</button>
+                                    </div>
+                                    <div class="pdf-grupo-botoes">
+                                        <button
+                                            id="pdf-desfazer"
+                                            type="button"
+                                            class="pdf-btn pdf-btn--acao"
+                                            data-acao="desfazer"
+                                            title="Desfazer a última alteração"
+                                            disabled
+                                        >
+                                            <span class="pdf-btn-icone" aria-hidden="true">↶</span> Desfazer
+                                        </button>
+                                        <button
+                                            id="pdf-refazer"
+                                            type="button"
+                                            class="pdf-btn pdf-btn--acao"
+                                            data-acao="refazer"
+                                            title="Refazer a última alteração desfeita"
+                                            disabled
+                                        >
+                                            <span class="pdf-btn-icone" aria-hidden="true">↷</span> Refazer
+                                        </button>
+                                        <button
+                                            id="pdf-descartar"
+                                            type="button"
+                                            class="pdf-btn pdf-btn--acao pdf-btn--perigo-suave"
+                                            data-acao="descartar"
+                                            title="Voltar o documento ao PDF original"
+                                            disabled
+                                        >
+                                            Descartar alterações
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pdf-paginas-cabecalho">
+                                <div class="pdf-paginas-textos">
+                                    <h3 class="pdf-paginas-titulo">Páginas do documento</h3>
+                                    <p id="pdf-dica-paginas" class="pdf-paginas-dica">
+                                        Toque nas miniaturas para selecionar. Arraste para reordenar ou use ↑ ↓.
+                                    </p>
+                                </div>
+                                <div class="pdf-selecao-acoes" role="group" aria-label="Seleção de páginas">
+                                    <button id="pdf-selecionar-todas" type="button" class="pdf-btn pdf-btn--mini" data-acao="selecionar-todas">
+                                        Selecionar todas
+                                    </button>
+                                    <button id="pdf-limpar-selecao" type="button" class="pdf-btn pdf-btn--mini" data-acao="limpar-selecao" disabled>
+                                        Limpar seleção
+                                    </button>
+                                </div>
+                            </div>
+
+                            <ol id="pdf-paginas" class="pdf-paginas" aria-label="Páginas do PDF, na ordem atual"></ol>
+                        </div>
+
+                        <aside class="pdf-sidebar" aria-label="Informações do documento e divisão">
+                            <section class="pdf-card" aria-labelledby="pdf-info-titulo">
+                                <div class="pdf-card-cabecalho">
+                                    <h2 id="pdf-info-titulo" class="pdf-card-titulo">Documento</h2>
+                                    <span id="pdf-info-editado" class="pdf-selo" hidden>Editado</span>
+                                </div>
+
+                                <div id="pdf-doc-select-wrap" class="pdf-campo" hidden>
+                                    <label for="pdf-doc-select" class="pdf-label">Arquivo em edição</label>
+                                    <select id="pdf-doc-select" class="pdf-select"></select>
+                                </div>
+
+                                <dl class="pdf-info-lista">
+                                    <div>
+                                        <dt>Arquivo</dt>
+                                        <dd id="pdf-info-nome">—</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Tamanho</dt>
+                                        <dd id="pdf-info-tamanho">—</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Páginas</dt>
+                                        <dd id="pdf-info-paginas">—</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Selecionadas</dt>
+                                        <dd id="pdf-info-selecionadas">—</dd>
+                                    </div>
+                                </dl>
+
+                                <p id="pdf-info-aviso" class="pdf-info-aviso" hidden></p>
+
+                                <div class="pdf-info-acoes">
+                                    <button id="pdf-remover" type="button" class="pdf-btn pdf-btn--perigo-suave pdf-btn--largo" data-acao="remover-documento">
+                                        Remover PDF da sessão
+                                    </button>
+                                </div>
+                            </section>
+
+                            <section class="pdf-card" aria-labelledby="pdf-dividir-titulo">
+                                <div class="pdf-card-cabecalho">
+                                    <h2 id="pdf-dividir-titulo" class="pdf-card-titulo">Dividir PDF</h2>
+                                    <span class="pdf-selo pdf-selo--suave">✂️</span>
+                                </div>
+                                <p class="pdf-card-dica">
+                                    A divisão usa a ordem, as rotações e as exclusões atuais do organizador.
+                                </p>
+
+                                <form id="pdf-form-dividir" novalidate>
+                                    <fieldset class="pdf-modos">
+                                        <legend class="visually-hidden">Como dividir o PDF</legend>
+
+                                        <label class="pdf-radio" for="pdf-modo-escolhidas">
+                                            <input id="pdf-modo-escolhidas" type="radio" name="pdf-modo-divisao" value="escolhidas" checked>
+                                            <span class="pdf-radio-texto">
+                                                <strong>Páginas escolhidas</strong>
+                                                <small>Um PDF com as páginas informadas</small>
+                                            </span>
+                                        </label>
+
+                                        <label class="pdf-radio" for="pdf-modo-intervalos">
+                                            <input id="pdf-modo-intervalos" type="radio" name="pdf-modo-divisao" value="intervalos">
+                                            <span class="pdf-radio-texto">
+                                                <strong>Intervalos de páginas</strong>
+                                                <small>Um PDF para cada intervalo</small>
+                                            </span>
+                                        </label>
+
+                                        <label class="pdf-radio" for="pdf-modo-separadas">
+                                            <input id="pdf-modo-separadas" type="radio" name="pdf-modo-divisao" value="separadas">
+                                            <span class="pdf-radio-texto">
+                                                <strong>Uma página por arquivo</strong>
+                                                <small>Cada página vira um PDF separado</small>
+                                            </span>
+                                        </label>
+                                    </fieldset>
+
+                                    <div id="pdf-campo-paginas-wrap" class="pdf-campo">
+                                        <label id="pdf-campo-paginas-label" for="pdf-campo-paginas" class="pdf-label">Páginas escolhidas</label>
+                                        <input
+                                            id="pdf-campo-paginas"
+                                            class="pdf-input"
+                                            type="text"
+                                            inputmode="numeric"
+                                            placeholder="Ex.: 1, 3, 5-7"
+                                            autocomplete="off"
+                                            autocapitalize="off"
+                                            spellcheck="false"
+                                            aria-describedby="pdf-campo-paginas-dica pdf-campo-paginas-erro"
+                                        >
+                                        <p id="pdf-campo-paginas-dica" class="pdf-campo-dica">Use vírgulas e hífens para intervalos.</p>
+                                        <p id="pdf-campo-paginas-erro" class="pdf-erro-campo" role="alert" hidden></p>
+                                    </div>
+
+                                    <p id="pdf-dividir-previa" class="pdf-dividir-previa" aria-live="polite"></p>
+
+                                    <button id="pdf-dividir-btn" type="submit" class="pdf-btn pdf-btn--secundario pdf-btn--largo" data-acao="dividir-executar">
+                                        <span aria-hidden="true">✂️</span> <span id="pdf-dividir-btn-texto">Dividir e baixar</span>
+                                    </button>
+                                </form>
+                            </section>
+                        </aside>
+                    </div>
+                </section>
+
+                <!-- ============ ABA 2: JUNTAR PDFS ============ -->
+                <section
+                    id="pdf-painel-juntar"
+                    class="pdf-painel"
+                    role="tabpanel"
+                    aria-labelledby="pdf-aba-juntar"
+                    tabindex="-1"
+                    hidden
+                >
+                    <div class="pdf-juntar-grid">
+                        <section class="pdf-card" aria-labelledby="pdf-juntar-titulo">
+                            <div class="pdf-card-cabecalho">
+                                <h2 id="pdf-juntar-titulo" class="pdf-card-titulo">Juntar PDFs</h2>
+                                <button id="pdf-juntar-add" type="button" class="pdf-btn pdf-btn--secundario" data-acao="abrir">
+                                    <span aria-hidden="true">＋</span> Adicionar PDFs
+                                </button>
+                            </div>
+                            <p class="pdf-card-dica">
+                                Defina a ordem abaixo. O PDF final segue essa sequência e inclui as edições
+                                feitas no organizador (rotações, exclusões e reordenações).
+                            </p>
+
+                            <ol id="pdf-juntar-lista" class="pdf-juntar-lista" aria-label="Documentos na ordem de junção"></ol>
+
+                            <p id="pdf-juntar-resumo" class="pdf-juntar-resumo" aria-live="polite"></p>
+                        </section>
+
+                        <aside class="pdf-card pdf-juntar-saida" aria-labelledby="pdf-juntar-saida-titulo">
+                            <h2 id="pdf-juntar-saida-titulo" class="pdf-card-titulo">Resultado da junção</h2>
+                            <p id="pdf-juntar-descricao" class="pdf-card-dica"></p>
+                            <p class="pdf-juntar-nome">
+                                Arquivo: <strong id="pdf-juntar-nome">documentos-unidos.pdf</strong>
+                            </p>
+                            <button id="pdf-juntar-btn" type="button" class="pdf-btn pdf-btn--primario pdf-btn--largo pdf-btn--grande" data-acao="juntar-executar">
+                                <span aria-hidden="true">🔗</span> <span id="pdf-juntar-btn-texto">Juntar e baixar PDF</span>
+                            </button>
+                            <p class="pdf-card-dica">
+                                O PDF unido é montado no seu navegador e baixado como uma nova cópia.
+                                Os arquivos originais não são alterados.
+                            </p>
+                        </aside>
+                    </div>
+                </section>
+            </section>
+
+            <footer class="pdf-rodape">
+                <p>Feito com amor para a minha Rosa Azul ❤️ <strong>— PP</strong></p>
+            </footer>
+        </div>
+    </main>
+
+    <!-- Fundo do painel inferior (celular) -->
+    <div id="pdf-mais-backdrop" class="pdf-mais-backdrop" hidden></div>
+
+    <!-- Overlay de arrastar arquivos -->
+    <div id="pdf-overlay-arraste" class="pdf-overlay-arraste" aria-hidden="true">
+        <div class="pdf-overlay-caixa">
+            <span class="pdf-overlay-icone" aria-hidden="true">📥</span>
+            <strong>Solte os PDFs para adicionar à sessão</strong>
+            <span>Eles ficam só na memória deste navegador.</span>
+        </div>
+    </div>
+
+    <!-- Diálogo de confirmação (fora do <main> para ficar ativo com o resto inert) -->
+    <div id="pdf-dialogo" class="pdf-dialogo-fundo" hidden>
+        <div
+            id="pdf-dialogo-caixa"
+            class="pdf-dialogo"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="pdf-dialogo-titulo"
+            aria-describedby="pdf-dialogo-texto"
+            tabindex="-1"
+        >
+            <div class="pdf-dialogo-icone" aria-hidden="true">⚠️</div>
+            <h2 id="pdf-dialogo-titulo" class="pdf-dialogo-titulo">Confirmar ação</h2>
+            <p id="pdf-dialogo-texto" class="pdf-dialogo-texto"></p>
+            <div class="pdf-dialogo-acoes">
+                <button id="pdf-dialogo-cancelar" type="button" class="pdf-btn pdf-btn--secundario">Cancelar</button>
+                <button id="pdf-dialogo-confirmar" type="button" class="pdf-btn pdf-btn--perigo-solido">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="../JS/editor-pdf.js?v=21"></script>
+</body>
+</html>

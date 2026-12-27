@@ -36,7 +36,7 @@ if (document.readyState === "loading") {
 aoMudarPoemas((poemas) => renderizarPoemas(poemas));
 
 // SEGURANÇA: encerra sessões fora da whitelist de e-mails
-validarSessaoAtual({ redirecionarPara: "Login.html" }).then((acesso) => {
+validarSessaoAtual({ redirecionarPara: "login.html" }).then((acesso) => {
     // Se o acesso for negado, validarSessaoAtual já encerrou a sessão
     // e redirecionou para a tela de login.
     if (!acesso.ok) return;

@@ -132,7 +132,7 @@ async function inicializar() {
             }
 
             // Migra dados locais para Supabase se necessário
-            const { migrarDadosLocalParaSupabase } = await import('./data.js?v=21');
+            const { migrarDadosLocalParaSupabase } = await import('../core/data.js?v=21');
             await migrarDadosLocalParaSupabase();
             // Recarrega foto do Supabase
             await carregarFotoPerfilSalva();

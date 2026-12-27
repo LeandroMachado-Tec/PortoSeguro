@@ -1330,3 +1330,8 @@ html[data-exibicao="compacto"] .ferramentas-label {
 html[data-exibicao="compacto"] .ferramentas-resultado {
     padding: 12px;
 }
+
+/* Aviso da personalizacao (substitui style inline bloqueado pela CSP) */
+.personalizacao-aviso {
+    margin-top: 10px;
+}

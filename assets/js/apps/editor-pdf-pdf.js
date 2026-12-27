@@ -18,8 +18,8 @@ import {
 } from './editor-pdf-estado.js?v=21';
 
 const VERSAO = '21';
-const BASE_CONVERSOR = new URL('../lib/conversor/', import.meta.url);
-const BASE_EDITOR = new URL('../lib/pdf-editor/', import.meta.url);
+const BASE_CONVERSOR = new URL('../../../lib/conversor/', import.meta.url);
+const BASE_EDITOR = new URL('../../../lib/pdf-editor/', import.meta.url);
 
 export const LIMITES_PDF = Object.freeze({
     maxArquivo: 80 * 1024 * 1024,

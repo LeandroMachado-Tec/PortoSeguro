@@ -21,7 +21,7 @@ carregarMarcaComFoto();
 observarMarcaCompartilhada();
 
 // SEGURANÇA: encerra sessões fora da whitelist de e-mails
-validarSessaoAtual({ redirecionarPara: "Login.html" });
+validarSessaoAtual({ redirecionarPara: "login.html" });
 
 /* ==========================================================
    1. LANÇADOR DE APPS (navegação entre as telas)
@@ -142,7 +142,7 @@ function sincronizarTela() {
 window.addEventListener('popstate', sincronizarTela);
 window.addEventListener('hashchange', sincronizarTela);
 
-// Abre direto o app pedido pela URL (ex.: Ferramentas.html#notas)
+// Abre direto o app pedido pela URL (ex.: ferramentas.html#notas)
 sincronizarTela();
 
 /* ==========================================================

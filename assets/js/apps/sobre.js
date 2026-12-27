@@ -12,4 +12,4 @@ carregarMarcaComFoto();
 observarMarcaCompartilhada();
 
 // SEGURANÇA: encerra sessões fora da whitelist de e-mails
-validarSessaoAtual({ redirecionarPara: "Login.html" });
+validarSessaoAtual({ redirecionarPara: "login.html" });

@@ -330,7 +330,7 @@ export async function listarEncontros(forceRefresh = false) {
     
     // Fallback: JSON local
     try {
-        const response = await fetch(new URL('../../assets/data/encontros.json', import.meta.url));
+        const response = await fetch(new URL('../../data/encontros.json', import.meta.url));
         if (!response.ok) throw new Error('Falha ao carregar JSON local');
         const encontros = await response.json();
         publicDataCache.encontros = encontros.map(e => ({
@@ -468,7 +468,7 @@ async function buscarPoemasDoJsonLocal() {
     try {
         // Caminho resolvido a partir do próprio módulo (assets/js/core/data.js),
         // então funciona igual em qualquer página (sem 404).
-        const url = new URL('../../assets/data/poemas.json', import.meta.url);
+        const url = new URL('../../data/poemas.json', import.meta.url);
         const response = await fetch(url);
         if (!response.ok) throw new Error('Falha ao carregar JSON local');
 

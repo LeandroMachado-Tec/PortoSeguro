@@ -9,7 +9,7 @@
 import { ErroConversao } from './conversor-validacao.js?v=21';
 
 const VERSAO = '21';
-const BASE = new URL('../lib/conversor/', import.meta.url);
+const BASE = new URL('../../../lib/conversor/', import.meta.url);
 
 const promessas = new Map();
 

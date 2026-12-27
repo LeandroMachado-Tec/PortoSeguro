@@ -44,7 +44,7 @@ function avisoSeSalvoLocal(resultado) {
 
 document.addEventListener("DOMContentLoaded", () => {
     // SEGURANÇA: encerra sessões fora da whitelist de e-mails
-    validarSessaoAtual({ redirecionarPara: "Login.html" }).then((acesso) => {
+    validarSessaoAtual({ redirecionarPara: "login.html" }).then((acesso) => {
         if (!acesso.ok) return;
 
         usuarioSessaoAtual = acesso.user || null;

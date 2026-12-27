@@ -21,10 +21,10 @@ const carregados = new Set();
 function carregarLib(nome) {
     if (carregados.has(nome)) return;
     const caminhos = {
-        fflate: `../lib/conversor/fflate.js?v=${VERSAO}`,
-        gifenc: `../lib/conversor/gifenc.global.js?v=${VERSAO}`,
-        xlsx: `../lib/conversor/xlsx.full.min.js?v=${VERSAO}`,
-        lamejs: `../lib/conversor/lame.min.js?v=${VERSAO}`
+        fflate: `../../../lib/conversor/fflate.js?v=${VERSAO}`,
+        gifenc: `../../../lib/conversor/gifenc.global.js?v=${VERSAO}`,
+        xlsx: `../../../lib/conversor/xlsx.full.min.js?v=${VERSAO}`,
+        lamejs: `../../../lib/conversor/lame.min.js?v=${VERSAO}`
     };
     const caminho = caminhos[nome];
     if (!caminho) throw new Error(`Biblioteca desconhecida: ${nome}`);
@@ -638,7 +638,7 @@ function tarefaAudioMp3(dados, progresso) {
    ========================================================== */
 
 async function tarefaVideo(dados, progresso) {
-    const base = new URL('../lib/conversor/', self.location.href).href;
+    const base = new URL('../../../lib/conversor/', self.location.href).href;
     const logs = [];
     const anotar = (texto) => {
         const msg = String(texto || '').trim();
@@ -648,7 +648,7 @@ async function tarefaVideo(dados, progresso) {
     };
 
     progresso(null, 'Carregando FFmpeg.wasm (~31 MB) do próprio site…');
-    importScripts(`../lib/conversor/ffmpeg-core.js?v=${VERSAO}`);
+    importScripts(`../../../lib/conversor/ffmpeg-core.js?v=${VERSAO}`);
     if (typeof self.createFFmpegCore !== 'function') {
         throw erroAmigavel('Não foi possível carregar o FFmpeg local. Recarregue a página e tente novamente.');
     }

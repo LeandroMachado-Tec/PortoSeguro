@@ -14,7 +14,7 @@ import {
 } from './data.js?v=21';
 import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=21';
 import { validarSessaoAtual } from './auth-guard.js?v=21';
-import { registrarFerramentasExtra } from './ferramentas-extra.js?v=21';
+import { registrarFerramentasExtra } from './ferramentas-extra.js?v=34';
 
 // Marca "R + PP" compartilhada
 carregarMarcaComFoto();

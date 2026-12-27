@@ -8,12 +8,12 @@
     <meta name="color-scheme" content="light dark">
     <meta name="description" content="Ferramentas do PortoSeguro: calculadora, bloco de notas e estúdio de fotos para editar imagens e criar colagens.">
     <!-- CSP: Adicione a URL do seu projeto Supabase (ex: https://abcdefgh.supabase.co) -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co https://api.frankfurter.app; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co https://api.frankfurter.dev; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 
     <title>Porto Seguro | Ferramentas</title>
 
     <link rel="stylesheet" href="../CSS/style.css?v=21">
-    <link rel="stylesheet" href="../CSS/ferramentas.css?v=22">
+    <link rel="stylesheet" href="../CSS/ferramentas.css?v=24">
 
     <!-- Aplica o tema salvo antes da renderização (evita flash) -->
     <script src="../JS/security.js?v=21"></script>
@@ -379,7 +379,7 @@
                                 >
                             </div>
                             <div class="ferramentas-campo ferramentas-campo--botoes">
-                                <button id="unidade-inverter" type="button" class="ferramentas-botao ferramentas-botao--secundario" aria-label="Inverter unidades">
+                                <button id="unidade-inverter" type="button" class="ferramentas-botao ferramentas-botao--icone" aria-label="Inverter unidades">
                                     <span aria-hidden="true">⇄</span>
                                 </button>
                                 <button id="unidade-converter" type="button" class="ferramentas-botao ferramentas-botao--primario">Converter</button>
@@ -519,7 +519,7 @@
                                 <input id="moedas-valor" class="ferramentas-input" type="number" step="any" min="0" placeholder="0,00">
                             </div>
                             <div class="ferramentas-campo ferramentas-campo--botoes">
-                                <button id="moedas-inverter" type="button" class="ferramentas-botao ferramentas-botao--secundario" aria-label="Inverter moedas"><span aria-hidden="true">⇄</span></button>
+                                <button id="moedas-inverter" type="button" class="ferramentas-botao ferramentas-botao--icone" aria-label="Inverter moedas"><span aria-hidden="true">⇄</span></button>
                                 <button id="moedas-atualizar" type="button" class="ferramentas-botao ferramentas-botao--primario">Atualizar taxas</button>
                             </div>
                         </div>
@@ -854,7 +854,7 @@
                         </p>
 
                         <div class="ferramentas-campo">
-                            <label class="ferramentas-label" for="peso-tema">Tema</label>
+                            <label class="ferramentas-label" for="personalizacao-tema">Tema</label>
                             <select id="personalizacao-tema" class="ferramentas-select">
                                 <option value="auto">Automático (do sistema)</option>
                                 <option value="claro">Claro</option>
@@ -883,7 +883,7 @@
                             </select>
                         </div>
 
-                        <div class="ferramentas-campo ferramentas-campo--botoes">
+                        <div class="ferramentas-campo ferramentas-campo--botoes ferramentas-campo--empilhar">
                             <button id="personalizacao-aplicar" type="button" class="ferramentas-botao ferramentas-botao--primario">Aplicar e salvar</button>
                             <button id="personalizacao-resetar" type="button" class="ferramentas-botao ferramentas-botao--secundario">Redefinir padrões</button>
                         </div>
@@ -902,7 +902,6 @@
 
     <!-- Supabase JS Client (CDN) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-    <script type="module" src="../JS/ferramentas.js?v=22"></script>
-    <script type="module" src="../JS/ferramentas-extra.js?v=32"></script>
+    <script type="module" src="../JS/ferramentas.js?v=24"></script>
 </body>
 </html>

@@ -10,7 +10,8 @@
 
 /* ---------- Helpers compartilhados ---------- */
 
-const $ = (id) => document.getElementById(id);
+/* Aceita tanto "id" quanto "#id" para buscar o elemento. */
+const $ = (id) => document.getElementById(String(id).replace(/^#/, ''));
 
 /* Aguarda um elemento existir no DOM, cedendo ao navegador entre
    tentativas. Robusto para páginas onde o módulo pode ser avaliado
@@ -366,10 +367,12 @@ const MOEDAS = [
     { codigo: 'AUD', nome: 'Dólar australiano' },
     { codigo: 'CHF', nome: 'Franco suíço' },
     { codigo: 'CNY', nome: 'Yuan chinês' },
-    { codigo: 'ARS', nome: 'Peso argentino' },
-    { codigo: 'PEN', nome: 'Sol peruano' },
-    { codigo: 'CLP', nome: 'Peso chileno' }
+    { codigo: 'MXN', nome: 'Peso mexicano' },
+    { codigo: 'INR', nome: 'Rupia indiana' },
+    { codigo: 'ZAR', nome: 'Rand sul-africano' }
 ];
+
+const MOEDAS_URL = 'https://api.frankfurter.dev/v1/latest';
 
 const estadoMoedas = {
     taxas: null,
@@ -378,8 +381,16 @@ const estadoMoedas = {
 };
 
 function simboloMoeda(codigo) {
-    const s = { USD: 'US$', EUR: '€', BRL: 'R$', GBP: '£', JPY: '¥', CAD: 'CA$', AUD: 'AU$', CHF: 'CHF', CNY: '¥', ARS: 'AR$', PEN: 'S/', CLP: 'CLP$' };
+    const s = { USD: 'US$', EUR: '€', BRL: 'R$', GBP: '£', JPY: '¥', CAD: 'CA$', AUD: 'AU$', CHF: 'CHF', CNY: '¥', MXN: 'MX$', INR: '₹', ZAR: 'R' };
     return s[codigo] || codigo;
+}
+
+/* Taxa de uma moeda em relação à moeda base (a base não vem em rates). */
+function taxaMoeda(codigo) {
+    if (!estadoMoedas.taxas) return null;
+    if (codigo === estadoMoedas.base) return 1;
+    const taxa = estadoMoedas.taxas[codigo];
+    return typeof taxa === 'number' ? taxa : null;
 }
 
 function preencherSelectsMoedas() {
@@ -411,30 +422,48 @@ function atualizarTextoAtualizacao() {
 }
 
 function carregarTaxasMoedas(base) {
-    mostrarErro('moedas-erro', '');
+    limparErro('moedas-erro');
     const loading = $('#moedas-loading');
     if (loading) loading.hidden = false;
     esconderResultado('moedas-resultado');
+    const botao = $('#moedas-atualizar');
+    if (botao) botao.disabled = true;
 
-    return fetch(`https://api.frankfurter.app/latest?from=${encodeURIComponent(base)}`)
+    const controlador = new AbortController();
+    const temporizador = setTimeout(() => controlador.abort(), 12000);
+
+    return fetch(`${MOEDAS_URL}?base=${encodeURIComponent(base)}`, { signal: controlador.signal })
         .then((resp) => {
-            if (!resp.ok) throw new Error('A API de câmbio respondeu com erro.');
+            if (!resp.ok) throw new Error(`A API de câmbio respondeu com erro (${resp.status}).`);
             return resp.json();
         })
         .then((dados) => {
+            if (!dados || !dados.rates || typeof dados.rates !== 'object') {
+                throw new Error('A API de câmbio retornou dados inválidos.');
+            }
             estadoMoedas.base = dados.base || base;
-            estadoMoedas.taxas = dados.rates || {};
+            estadoMoedas.taxas = dados.rates;
             estadoMoedas.atualizado = dados.date || null;
             preencherSelectsMoedas();
             $('#moedas-de').value = estadoMoedas.base;
             atualizarTextoAtualizacao();
-            if (loading) loading.hidden = true;
             converterMoedas();
         })
         .catch((erro) => {
-            if (loading) loading.hidden = true;
-            mostrarErro('moedas-erro', erro.message || 'Não foi possível consultar as taxas de câmbio. Verifique a internet e tente novamente.');
+            const semRede = erro && (erro.name === 'TypeError' || /failed to fetch|networkerror|load failed/i.test(erro.message || ''));
+            const tempoEsgotado = erro && erro.name === 'AbortError';
+            const mensagem = tempoEsgotado
+                ? 'Tempo esgotado ao consultar as taxas de câmbio. Verifique sua conexão e tente novamente.'
+                : semRede
+                    ? 'Não foi possível conectar ao serviço de câmbio. Verifique sua conexão com a internet e tente novamente.'
+                    : (erro && erro.message) || 'Não foi possível consultar as taxas de câmbio. Tente novamente.';
+            mostrarErro('moedas-erro', mensagem);
             console.error('Erro conversor de moedas:', erro);
+        })
+        .finally(() => {
+            clearTimeout(temporizador);
+            if (loading) loading.hidden = true;
+            if (botao) botao.disabled = false;
         });
 }
 
@@ -447,14 +476,16 @@ function converterMoedas() {
         if (!estadoMoedas.taxas) {
             return null; // ainda carregando; o banner comunica o estado
         }
-        if (!estadoMoedas.taxas[de] || !estadoMoedas.taxas[para]) {
+        const taxaDe = taxaMoeda(de);
+        const taxaPara = taxaMoeda(para);
+        if (taxaDe === null || taxaPara === null) {
             throw new Error('Uma das moedas selecionadas não tem taxa disponível.');
         }
 
-        const resultado = valor * (estadoMoedas.taxas[para] / estadoMoedas.taxas[de]);
+        const resultado = valor * (taxaPara / taxaDe);
         return {
             texto: `${formatarNumero(resultado, 4)} ${simboloMoeda(para)}`,
-            detalhe: `${formatarNumero(valor, 4)} ${simboloMoeda(de)} = ${formatarNumero(resultado, 4)} ${simboloMoeda(para)} (1 ${de} = ${formatarNumero(estadoMoedas.taxas[para] / estadoMoedas.taxas[de], 6)} ${para})`
+            detalhe: `${formatarNumero(valor, 4)} ${simboloMoeda(de)} = ${formatarNumero(resultado, 4)} ${simboloMoeda(para)} (1 ${de} = ${formatarNumero(taxaPara / taxaDe, 6)} ${para})`
         };
     });
 }

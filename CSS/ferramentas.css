@@ -344,9 +344,10 @@ a.app-tile:hover {
 
 .ferramentas-card-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 8px 10px;
     margin-bottom: 12px;
 }
 
@@ -354,6 +355,7 @@ a.app-tile:hover {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
     margin: 0;
     font-size: 15px;
     font-weight: 800;
@@ -366,14 +368,20 @@ a.app-tile:hover {
 }
 
 .ferramentas-badge {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    max-width: 100%;
     padding: 5px 10px;
     border-radius: 999px;
     background: var(--surface-2);
     color: var(--accent-dark);
     font-size: 11px;
     font-weight: 750;
-    white-space: nowrap;
+    line-height: 1.3;
+    white-space: normal;
+}
+
+.ferramentas-aviso[hidden] {
+    display: none;
 }
 
 .ferramentas-aviso {
@@ -1053,6 +1061,27 @@ a.app-tile:hover {
     margin-bottom: 0;
 }
 
+.ferramentas-campo--botoes .ferramentas-botao--primario {
+    flex: 1 1 0;
+    width: auto;
+}
+
+.ferramentas-campo--empilhar {
+    flex-wrap: wrap;
+}
+
+@media (max-width: 420px) {
+    .ferramentas-campo--empilhar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .ferramentas-campo--empilhar .ferramentas-botao {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+}
+
 .ferramentas-label {
     color: var(--muted);
     font-size: 11px;
@@ -1088,6 +1117,26 @@ a.app-tile:hover {
     outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Seletor de cor: mostra uma amostra grande e arredondada */
+.ferramentas-input[type="color"] {
+    padding: 5px;
+    cursor: pointer;
+}
+
+.ferramentas-input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.ferramentas-input[type="color"]::-webkit-color-swatch {
+    border: 0;
+    border-radius: 8px;
+}
+
+.ferramentas-input[type="color"]::-moz-color-swatch {
+    border: 0;
+    border-radius: 8px;
 }
 
 .ferramentas-select {
@@ -1174,7 +1223,17 @@ a.app-tile:hover {
 }
 
 .ferramentas-botao--secundario {
+    flex: 0 0 auto;
     width: auto;
+    padding: 0 18px;
+    font-size: 14px;
+    line-height: 1.25;
+}
+
+/* Botão só com ícone (ex.: inverter moedas/unidades) */
+.ferramentas-botao--icone {
+    flex: 0 0 auto;
+    width: 48px;
     min-width: 48px;
     padding: 0;
     font-size: 18px;

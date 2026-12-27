@@ -45,16 +45,16 @@
 | Página | O que é |
 |--------|---------|
 | 🏠 **Início** (`index.html`) | Sorteio de um "encontro" (romântico, comida, passeio ou música), menu, foto de perfil e login |
-| 🧰 **Ferramentas** (`UTILS/Ferramentas.html`) | Launcher com a **Calculadora**, o **Bloco de Notas**, o **Estúdio de Fotos**, o **Calendário**, o **Conversor de Arquivos** e o **Editor de PDF** — cada uma abre sua própria tela |
-| 🖼️ **Estúdio de Fotos** (`UTILS/EstudioFotos.html`) | Editar foto (recorte, ajustes, filtros, texto e elementos) e criar colagem — tudo no navegador, sem enviar nada para a internet |
-| 📅 **Calendário** (`UTILS/Calendario.html`) | Compromissos por categoria em visualizações de **mês, semana, dia e próximos**, com os **feriados do Brasil** (BrasilAPI) |
-| 🔄 **Conversor de Arquivos** (`UTILS/ConversorArquivos.html`) | Converte imagens, áudio, vídeo, documentos (DOCX, PDF, TXT, HTML, Markdown), planilhas, ZIP e Base64 — **100% no navegador**, sem enviar arquivos para servidores |
-| 📑 **Editor de PDF** (`UTILS/EditorPdf.html`) | Organiza, gira, exclui, reordena, divide e junta PDFs com miniaturas reais — **100% em memória no navegador**, sem enviar nem salvar arquivos |
-| 🛡️ **Administração** (`UTILS/Admin.html`) | Área **só para contas admin**: gerencia os **tipos de encontro**, os **encontros** e os **poemas** |
-| 💌 **Poemas** (`UTILS/Poemas.html`) | Galáxia animada com os poemas e as frases finais — tema claro e escuro |
-| 📜 **Histórico** (`UTILS/historico.html`) | Encontros já marcados e a lista de pendentes, por usuário |
-| 💭 **Sobre** (`UTILS/Sobre.html`) | A história do projeto |
-| 🔑 **Login** (`UTILS/Login.html`) | Entrar com Google (OAuth) ou e-mail e senha |
+| 🧰 **Ferramentas** (`pages/ferramentas.html`) | Launcher com a **Calculadora**, o **Bloco de Notas**, o **Estúdio de Fotos**, o **Calendário**, o **Conversor de Arquivos** e o **Editor de PDF** — cada uma abre sua própria tela |
+| 🖼️ **Estúdio de Fotos** (`pages/estudio-fotos.html`) | Editar foto (recorte, ajustes, filtros, texto e elementos) e criar colagem — tudo no navegador, sem enviar nada para a internet |
+| 📅 **Calendário** (`pages/calendario.html`) | Compromissos por categoria em visualizações de **mês, semana, dia e próximos**, com os **feriados do Brasil** (BrasilAPI) |
+| 🔄 **Conversor de Arquivos** (`pages/conversor-arquivos.html`) | Converte imagens, áudio, vídeo, documentos (DOCX, PDF, TXT, HTML, Markdown), planilhas, ZIP e Base64 — **100% no navegador**, sem enviar arquivos para servidores |
+| 📑 **Editor de PDF** (`pages/editor-pdf.html`) | Organiza, gira, exclui, reordena, divide e junta PDFs com miniaturas reais — **100% em memória no navegador**, sem enviar nem salvar arquivos |
+| 🛡️ **Administração** (`pages/admin.html`) | Área **só para contas admin**: gerencia os **tipos de encontro**, os **encontros** e os **poemas** |
+| 💌 **Poemas** (`pages/poemas.html`) | Galáxia animada com os poemas e as frases finais — tema claro e escuro |
+| 📜 **Histórico** (`pages/historico.html`) | Encontros já marcados e a lista de pendentes, por usuário |
+| 💭 **Sobre** (`pages/sobre.html`) | A história do projeto |
+| 🔑 **Login** (`pages/login.html`) | Entrar com Google (OAuth) ou e-mail e senha |
 
 Recursos em destaque:
 
@@ -72,7 +72,7 @@ Recursos em destaque:
 
 ## 🧰 Ferramentas
 
-A aba **Ferramentas** (`UTILS/Ferramentas.html`) funciona como um *launcher*: cada
+A aba **Ferramentas** (`pages/ferramentas.html`) funciona como um *launcher*: cada
 ferramenta tem o **seu próprio ícone** e abre a **sua própria tela**, em vez de
 ficar tudo empilhado na mesma página.
 
@@ -145,7 +145,7 @@ gravação não perde nenhum caractere.
 
 ## 🖼️ Estúdio de Fotos
 
-O **Estúdio de Fotos** (`UTILS/EstudioFotos.html`) é o terceiro app do launcher de
+O **Estúdio de Fotos** (`pages/estudio-fotos.html`) é o terceiro app do launcher de
 Ferramentas. São **duas áreas** separadas por abas — **Editar foto** e **Criar
 colagem** —, com a mesma identidade visual do site (tema claro/escuro, painéis
 discretos e detalhes em rosa).
@@ -229,7 +229,7 @@ O nome do arquivo sai no padrão `estudio-foto-AAAA-MM-DD.png` /
 
 ## 📅 Calendário
 
-O **Calendário** (`UTILS/Calendario.html`) é o quarto app do launcher de
+O **Calendário** (`pages/calendario.html`) é o quarto app do launcher de
 Ferramentas: compromissos pessoais + feriados públicos, com a mesma identidade
 visual do site (tema claro/escuro, painéis discretos e detalhes em rosa).
 
@@ -304,7 +304,7 @@ A `connect-src` da CSP da página inclui `https://brasilapi.com.br`.
 
 ## 🔄 Conversor de Arquivos
 
-O **Conversor de Arquivos** (`UTILS/ConversorArquivos.html`) é o quinto app do
+O **Conversor de Arquivos** (`pages/conversor-arquivos.html`) é o quinto app do
 launcher de Ferramentas. Ele reúne várias ferramentas de conversão em um só
 lugar, com **busca**, **filtros por categoria**, **favoritas** e **mais usadas** —
 e processa tudo **localmente no navegador**.
@@ -433,7 +433,7 @@ foco visível, dropzone operável por teclado e navegação por hash
 
 ## 📑 Editor de PDF
 
-O **Editor e Organizador de PDF** (`UTILS/EditorPdf.html`) é o sexto app do
+O **Editor e Organizador de PDF** (`pages/editor-pdf.html`) é o sexto app do
 launcher de Ferramentas. Ele abre um ou mais PDFs e permite **reordenar, girar,
 excluir, dividir e juntar páginas** com miniaturas reais, tudo no navegador.
 
@@ -538,7 +538,7 @@ excluir, dividir e juntar páginas** com miniaturas reais, tudo no navegador.
 
 | Arquivo | Papel |
 |---------|-------|
-| `UTILS/EditorPdf.html` | Estrutura da página e CSP restrita |
+| `pages/editor-pdf.html` | Estrutura da página e CSP restrita |
 | `CSS/editor-pdf.css` | Tema escuro marrom/preto com detalhes rosa, tokens próprios, grade de miniaturas, painel inferior móvel e `prefers-reduced-motion` |
 | `JS/editor-pdf-estado.js` | Estado da sessão (documentos, seleção, histórico limitado, divisão, nomes seguros) — sem DOM |
 | `JS/editor-pdf-pdf.js` | Operações de PDF: carregar/validar, miniaturas com cache LRU, gerar editado, dividir, juntar, criar ZIP e liberar memória |
@@ -557,7 +557,7 @@ a página, os recursos do PDF.js e os bytes são liberados.
 
 ## 🛡️ Área de administração
 
-A aba **Administração** (`UTILS/Admin.html`) é um launcher (igual às Ferramentas)
+A aba **Administração** (`pages/admin.html`) é um launcher (igual às Ferramentas)
 com **3 aplicativos**. Ela só existe para contas **admin** — para os demais,
 o item some do menu e a página mostra "Acesso restrito".
 
@@ -619,7 +619,7 @@ rebuild, sem editar HTML).
 
 | Arquivo | Responsabilidade |
 |---------|------------------|
-| `UTILS/Admin.html` | Tela (lançador + 3 apps) |
+| `pages/admin.html` | Tela (lançador + 3 apps) |
 | `CSS/admin.css` | Formulários, listas, avisos e os gradientes dos ícones |
 | `JS/admin.js` | Lançador, formulários, regras de campo por tipo e avisos |
 | `JS/admin-data.js` | Acesso ao Supabase (encontros, tipos e poemas) + tradução de erros |
@@ -712,8 +712,8 @@ Policies esperadas (4, todas com checagem de posse):
 
 1. **Authentication → Providers → Email** → ative *Enable Email provider*
 2. Em **Redirect URLs**, adicione a URL do site:
-   - `https://leandromachado-tec.github.io/PortoSeguro/UTILS/Login.html`
-   - `http://localhost:8000/UTILS/Login.html` (desenvolvimento)
+   - `https://leandromachado-tec.github.io/PortoSeguro/pages/login.html`
+   - `http://localhost:8000/pages/login.html` (desenvolvimento)
 3. (Opcional) Desative *Confirm email* para criar contas sem confirmar
 
 > O botão **"Entrar com Google"** funciona mesmo sem o provider de e-mail ativado.
@@ -763,19 +763,19 @@ O menu principal fica organizado em duas partes, com um separador:
 | # | Item | Vai para |
 |---|------|----------|
 | 1 | 📷 **Foto de perfil** | Abre um **modal** com as duas opções (ver abaixo) |
-| 2 | 📜 **Histórico/Pendentes** | `UTILS/historico.html` |
-| 3 | 🌌 **Poemas** | `UTILS/Poemas.html` |
-| 4 | 🧰 **Ferramentas** | `UTILS/Ferramentas.html` |
-| 5 | 🛡️ **Administração** | `UTILS/Admin.html` — **só aparece para contas admin** |
-| 6 | 🌹 **Sobre** | `UTILS/Sobre.html` |
+| 2 | 📜 **Histórico/Pendentes** | `pages/historico.html` |
+| 3 | 🌌 **Poemas** | `pages/poemas.html` |
+| 4 | 🧰 **Ferramentas** | `pages/ferramentas.html` |
+| 5 | 🛡️ **Administração** | `pages/admin.html` — **só aparece para contas admin** |
+| 6 | 🌹 **Sobre** | `pages/sobre.html` |
 | — | *separador* | |
-| 7 | 🔑 **Entrar** / 🚪 **Sair** | `UTILS/Login.html` ou encerra a sessão |
+| 7 | 🔑 **Entrar** / 🚪 **Sair** | `pages/login.html` ou encerra a sessão |
 
 O menu principal alterna sozinho conforme a sessão do Supabase:
 
 | Estado | Item exibido | Comportamento |
 |--------|--------------|---------------|
-| Deslogado | **🔑 Entrar** | Abre `UTILS/Login.html` (Google ou e-mail/senha) |
+| Deslogado | **🔑 Entrar** | Abre `pages/login.html` (Google ou e-mail/senha) |
 | Logado | **🚪 Sair** | Encerra a sessão (`signOut`) e volta a mostrar "Entrar" |
 
 Quando logado, aparece também uma faixa com o nome/e-mail do usuário logo acima
@@ -859,7 +859,7 @@ dois (as outras não têm a galáxia animada).
 
 | Mudança | Efeito |
 |---------|--------|
-| `listarPoemas()` virou *stale-while-revalidate*: devolve na hora o cache do `localStorage` (ou o `JSON/Poemas.json`, 3 KB) e revalida com o Supabase **em segundo plano** (`aoMudarPoemas()` atualiza a tela se mudar) | Poems na tela em ~290 ms, sem esperar a rede |
+| `listarPoemas()` virou *stale-while-revalidate*: devolve na hora o cache do `localStorage` (ou o `assets/data/poemas.json`, 3 KB) e revalida com o Supabase **em segundo plano** (`aoMudarPoemas()` atualiza a tela se mudar) | Poems na tela em ~290 ms, sem esperar a rede |
 | `JS/Poemas.js` carrega os poemas **em paralelo** com a whitelist (os poemas são públicos; a proteção dos dados pessoais fica no RLS) | Elimina o round-trip encadeado |
 | `defer` no script do CDN nas 6 páginas | HTML/CSS aparece na hora |
 
@@ -920,7 +920,7 @@ todas as páginas: index, ferramentas, histórico, poemas, sobre e login.
 
 | Funcionalidade | Supabase (configurado + logado) | Fallback (localStorage / JSON) |
 |----------------|----------------------------------|--------------------------------|
-| Encontros / Poemas | PostgreSQL (público) | `JSON/encontros.json`, `JSON/Poemas.json` |
+| Encontros / Poemas | PostgreSQL (público) | `assets/data/encontros.json`, `assets/data/poemas.json` |
 | Histórico | Tabela `historico` (por `user_id`) | `localStorage.historicoEncontros` |
 | Pendentes | Tabela `pendentes` (por `user_id`) | `localStorage.pendentesEncontros` |
 | Notas | Tabela `notas` (por `user_id`) | `localStorage.notasEncontros` |
@@ -972,7 +972,7 @@ Diagnóstico: [`VERIFICACAO.sql`](supabase/VERIFICACAO.sql).
 | Recurso | Detalhe |
 |---------|---------|
 | `JS/auth-guard.js` | Valida a whitelist após o OAuth e em todas as páginas protegidas; sessão não autorizada → `signOut()` + redirect + aviso |
-| `JS/admin-guard.js` | Lê o papel do usuário (`public.is_admin()`) e esconde o item "Administração" do menu / bloqueia `UTILS/Admin.html` (é só UX — a segurança real está na RLS) |
+| `JS/admin-guard.js` | Lê o papel do usuário (`public.is_admin()`) e esconde o item "Administração" do menu / bloqueia `pages/admin.html` (é só UX — a segurança real está na RLS) |
 | `JS/security.js` | Anti-clickjacking: a página se recusa a ficar dentro de `<iframe>` (`frame-ancestors` via `<meta>` é ignorado pelo navegador) |
 | CSP restrita | `script-src 'self' https://cdn.jsdelivr.net` (sem `unsafe-inline`), `style-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` |
 | SRI no CDN | `supabase-js@2.120.0` fixado com `integrity="sha256-..."` + `crossorigin="anonymous"` + `referrerpolicy="no-referrer"` |
@@ -999,7 +999,7 @@ sistema — vale para o **Google OAuth** e para o login por **e-mail/senha**.
 
 | Camada | Onde | O que faz |
 |--------|------|-----------|
-| 1. UX | `JS/auth-guard.js` | Valida o e-mail logo após o OAuth retornar; se não estiver autorizado, chama `signOut()`, redireciona para `UTILS/Login.html?erro=acesso_negado` e mostra "Acesso não autorizado / E-mail não permitido" |
+| 1. UX | `JS/auth-guard.js` | Valida o e-mail logo após o OAuth retornar; se não estiver autorizado, chama `signOut()`, redireciona para `pages/login.html?erro=acesso_negado` e mostra "Acesso não autorizado / E-mail não permitido" |
 | 2. **Segurança real** | RLS no banco | Policy `AS RESTRICTIVE` em `historico`, `pendentes`, `perfil`, `notas` e `eventos`: é combinada com **AND** nas policies existentes, então uma sessão fora da whitelist não lê nem grava nada (as policies originais são preservadas) |
 | 3. Prevenção | Trigger em `auth.users` | `BEFORE INSERT` recusa a criação de contas fora da lista — corta o problema na raiz (o Google cria o usuário no 1º login) |
 
@@ -1044,87 +1044,92 @@ update public.allowed_users set ativo = false where email = 'email@exemplo.com';
 <a id="estrutura-do-projeto"></a>
 
 ## 📁 Estrutura do projeto
-
 ```text
 PortoSeguro/
 ├── index.html              # Página principal
-├── CSS/
-│   ├── style.css           # Estilos base (+ tokens claro/escuro)
-│   ├── historico.css       # Estilos do histórico
-│   ├── Poemas.css          # Estilos dos poemas (galáxia)
-│   ├── Sobre.css           # Estilos da página sobre
-│   ├── ferramentas.css     # Estilos do launcher de apps
-│   ├── estudio-fotos.css   # Estilos do Estúdio de Fotos
-│   ├── calendario.css      # Estilos do Calendário
-│   ├── conversor-arquivos.css # Estilos do Conversor de Arquivos
-│   ├── editor-pdf.css      # Estilos do Editor de PDF (tema escuro próprio)
-│   ├── admin.css           # Estilos da área de administração
-│   └── login.css           # Estilos da tela de login
-├── JS/
-│   ├── script.js           # Lógica principal (sorteio, menu, foto)
-│   ├── historico.js        # Lógica do histórico/pendentes
-│   ├── Poemas.js           # Lógica dos poemas
-│   ├── ferramentas.js      # Launcher + calculadora + bloco de notas
-│   ├── estudio-comum.js    # Utilitários do Estúdio (histórico, imagem, download)
-│   ├── estudio-editar.js   # Estúdio: área "Editar foto"
-│   ├── estudio-colagem.js  # Estúdio: área "Criar colagem"
-│   ├── estudio-fotos.js    # Estúdio: controlador (abas, diálogos, atalhos)
-│   ├── calendario-comum.js # Calendário: datas pt-BR, fuso, categorias, validação
-│   ├── calendario-feriados.js # Calendário: BrasilAPI + cache por ano/UF
-│   ├── calendario.js       # Calendário: controlador (visualizações, CRUD, filtros)
-│   ├── conversor.js        # Conversor: controlador (catálogo, busca, favoritos, conversão)
-│   ├── conversor-catalogo.js   # Conversor: catálogo, formatos, opções, limites, avisos
-│   ├── conversor-validacao.js  # Conversor: magic bytes, limites, nomes, ZIP, imagens
-│   ├── conversor-rede.js       # Conversor: monitor de rede (relatorioRede)
-│   ├── conversor-recurso.js    # Conversor: carregamento local sob demanda e capacidades
-│   ├── conversor-trabalho.js   # Conversor: worker por tarefa + cancelamento
-│   ├── conversor-worker.js     # Conversor: worker (imagem, ZIP, planilha, áudio, vídeo)
-│   ├── conversor-imagem.js     # Conversor: motor de imagens
-│   ├── conversor-audio.js      # Conversor: motor de áudio
-│   ├── conversor-video.js      # Conversor: motor de vídeo (FFmpeg.wasm)
-│   ├── conversor-planilha.js   # Conversor: motor de planilhas
-│   ├── conversor-zip.js        # Conversor: motor de ZIP
-│   ├── conversor-texto.js      # Conversor: documentos (TXT/HTML/MD/DOCX/PDF) e Base64
-│   ├── editor-pdf.js           # Editor de PDF: controlador da interface
-│   ├── editor-pdf-estado.js    # Editor de PDF: estado, seleção, histórico e divisão
-│   ├── editor-pdf-pdf.js       # Editor de PDF: carga, miniaturas, PDFs e ZIP locais
-│   ├── login.js            # Lógica da tela de login (Supabase Auth)
-│   ├── sobre.js            # Lógica da página sobre
-│   ├── theme.js            # Gerenciador de tema claro/escuro
-│   ├── brand.js            # Marca "R + PP" compartilhada + foto de perfil
-│   ├── auth-guard.js       # Whitelist de e-mails (valida o acesso)
-│   ├── admin-guard.js      # Papel user x admin (esconde/bloqueia a área admin)
-│   ├── admin.js            # Área admin: tipos, encontros e poemas
-│   ├── admin-data.js       # Acesso ao Supabase da área admin (sem fallback local)
-│   ├── security.js         # Anti-clickjacking (frame-buster)
-│   ├── supabase-config.js  # Configuração do Supabase
-│   └── data.js             # Camada de abstração de dados
-├── JSON/
-│   ├── encontros.json      # 45 encontros locais (fallback)
-│   └── Poemas.json         # Poemas locais (fallback instantâneo)
+├── assets/
+│   ├── css/
+│   │   ├── base/
+│   │   │   └── style.css     # Estilos base (+ tokens claro/escuro)
+│   │   └── apps/
+│   │       ├── admin.css     # Estilos da área de administração
+│   │       ├── calendario.css # Estilos do Calendário
+│   │       ├── conversor-arquivos.css # Estilos do Conversor de Arquivos
+│   │       ├── editor-pdf.css # Estilos do Editor de PDF (tema escuro próprio)
+│   │       ├── estudio-fotos.css # Estilos do Estúdeo de Fotos
+│   │       ├── ferramentas.css # Estilos do launcher de apps
+│   │       ├── historico.css # Estilos do histórico
+│   │       ├── login.css     # Estilos da tela de login
+│   │       ├── poemas.css    # Estilos dos poemas (galáxia)
+│   │       └── sobre.css     # Estilos da página sobre
+│   ├── js/
+│   │   ├── core/
+│   │   │   ├── auth-guard.js      # Whitelist de e-mails (valida o acesso)
+│   │   │   ├── admin-guard.js     # Papel user x admin (esconde/bloqueia a área admin)
+│   │   │   ├── brand.js           # Marca "R + PP" compartilhada + foto de perfil
+│   │   │   ├── data.js            # Camada de abstração de dados
+│   │   │   ├── security.js        # Anti-clickjacking (frame-buster)
+│   │   │   ├── supabase-config.js # Configuração do Supabase
+│   │   │   └── theme.js           # Gerenciador de tema claro/escuro
+│   │   └── apps/
+│   │       ├── admin.js             # Área admin: tipos, encontros e poemas
+│   │       ├── admin-data.js        # Acesso ao Supabase da área admin (sem fallback local)
+│   │       ├── calendario.js        # Calendário: controlador (visualizações, CRUD, filtros)
+│   │       ├── calendario-comum.js  # Calendário: datas pt-BR, fuso, categorias, validação
+│   │       ├── calendario-feriados.js # Calendário: BrasilAPI + cache por ano/UF
+│   │       ├── conversor.js         # Conversor: controlador (catálogo, busca, favoritos, conversão)
+│   │       ├── conversor-audio.js   # Conversor: motor de áudio
+│   │       ├── conversor-catalogo.js # Conversor: catálogo, formatos, opções, limites, avisos
+│   │       ├── conversor-imagem.js  # Conversor: motor de imagens
+│   │       ├── conversor-planilha.js # Conversor: motor de planilhas
+│   │       ├── conversor-rede.js    # Conversor: monitor de rede (relatorioRede)
+│   │       ├── conversor-recurso.js # Conversor: carregamento local sob demanda e capacidades
+│   │       ├── conversor-texto.js   # Conversor: documentos (TXT/HTML/MD/DOCX/PDF) e Base64
+│   │       ├── conversor-validacao.js # Conversor: magic bytes, limites, nomes, ZIP, imagens
+│   │       ├── conversor-video.js   # Conversor: motor de vídeo (FFmpeg.wasm)
+│   │       ├── conversor-worker.js  # Conversor: worker (imagem, ZIP, planilha, áudio, vídeo)
+│   │       ├── conversor-zip.js     # Conversor: motor de ZIP
+│   │       ├── editor-pdf.js        # Editor de PDF: controlador da interface
+│   │       ├── editor-pdf-estado.js # Editor de PDF: estado, seleção, histório e divisão
+│   │       ├── editor-pdf-pdf.js    # Editor de PDF: carga, miniaturas, PDFs e ZIP locais
+│   │       ├── estudio-colagem.js   # Estúdeo: área "Criar colagem"
+│   │       ├── estudio-comum.js     # Utilitários do Estúdeo (histórico, imagem, download)
+│   │       ├── estudio-editar.js    # Estúdeo: área "Editar foto"
+│   │       ├── estudio-fotos.js     # Estúdeo: controlador (abas, diálogos, atalhos)
+│   │       ├── ferramentas.js       # Launcher + calculadora + bloco de notas
+│   │       ├── ferramentas-extra.js # 9 ferramentas extras (moedas, unidades, porcentagem, etc.)
+│   │       ├── historico.js         # Lógica do histórico/pendentes
+│   │       ├── login.js             # Lógica da tela de login (Supabase Auth)
+│   │       ├── poemas.js            # Lógica dos poemas
+│   │       ├── script.js            # Lógica principal (sorteio, menu, foto)
+│   │       └── sobre.js             # Lógica da página sobre
+│   ├── data/
+│   │       ├── encontros.json   # 45 encontros locais (fallback)
+│   │       └── poemas.json      # Poemas locais (fallback instantâneo)
+│   └── lib/
+│       ├── conversor/       # Bibliotecas locais do Conversor (fflate, gifenc, lamejs,
+│       │   │   │                    # PDF.js, Mammoth, jsPDF, html2canvas, marked, turndown,
+│       │   │   │                    # SheetJS, FFmpeg.wasm core) + LICENSES/
+│       └── pdf-editor/      # pdf-lib 1.17.1 (MIT) + LICENSES/pdf-lib.txt do Editor de PDF
+├── pages/
+│   ├── admin.html           # Área admin (tipos + encontros e poemas)
+│   ├── calendario.html      # Calendário (compromissos + feriados do Brasil)
+│   ├── conversor-arquivos.html # Conversor de Arquivos (100% local no navegador)
+│   ├── editor-pdf.html      # Editor e Organizador de PDF (100% local, em memória)
+│   ├── estudio-fotos.html   # Estúdeo de Fotos (editar foto + criar colagem)
+│   ├── ferramentas.html     # Launcher de apps (calculadora + notas + estúdeo + calendário + conversor + editor de PDF)
+│   ├── historico.html       # Página de histórico/pendentes
+│   ├── login.html           # Tela de login (Google + E-mail/Senha)
+│   ├── poemas.html          # Página de poemas
+│   └── sobre.html           # Página sobre
 ├── supabase/
-│   ├── whitelist.sql       # SQL da whitelist (tabela, RLS, trigger)
-│   ├── hardening.sql       # Grants + bucket de fotos + policies de posse
-│   ├── notas.sql           # Tabela `notas` (Bloco de Notas)
-│   ├── calendario.sql      # Tabela `eventos` (Calendário)
-│   ├── admin.sql           # Papel admin + tipos de encontro + policies de escrita
-│   └── VERIFICACAO.sql     # Query read-only de auditoria das policies
-├── UTILS/
-│   ├── Login.html          # Tela de login (Google + E-mail/Senha)
-│   ├── Ferramentas.html    # Launcher de apps (calculadora + notas + estúdio + calendário + conversor + editor de PDF)
-│   ├── EstudioFotos.html   # Estúdio de Fotos (editar foto + criar colagem)
-│   ├── Calendario.html     # Calendário (compromissos + feriados do Brasil)
-│   ├── ConversorArquivos.html # Conversor de Arquivos (100% local no navegador)
-│   ├── EditorPdf.html      # Editor e Organizador de PDF (100% local, em memória)
-│   ├── Admin.html          # Área admin (tipos + encontros + poemas)
-│   ├── historico.html      # Página de histórico/pendentes
-│   ├── Poemas.html         # Página de poemas
-│   └── Sobre.html          # Página sobre
-├── lib/
-│   ├── conversor/          # Bibliotecas locais do Conversor (fflate, gifenc, lamejs,
-│   │                       # PDF.js, Mammoth, jsPDF, html2canvas, marked, turndown,
-│   │                       # SheetJS, FFmpeg.wasm core) + LICENSES/
-│   └── pdf-editor/         # pdf-lib 1.17.1 (MIT) + LICENSES/pdf-lib.txt do Editor de PDF
+│   ├── admin.sql            # Papel admin + tipos de encontro + policies de escrita
+│   ├── calendario.sql       # Tabela `eventos` (Calendário)
+│   ├── hardening.sql        # Grants + bucket de fotos + policies de posse
+│   ├── notas.sql            # Tabela `notas` (Bloco de Notas)
+│   ├── whitelist.sql        # SQL da whitelist (tabela, RLS, trigger)
+│   └── VERIFICACAO.sql      # Query read-only de auditoria das policies
+├── tests/                   # Scripts de teste automatizados (CDP/Edge)
 ├── .gitignore              # Exclui .venv, node_modules, logs, .env
 ├── README.md               # Este arquivo
 └── LICENSE

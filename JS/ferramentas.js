@@ -14,6 +14,7 @@ import {
 } from './data.js?v=21';
 import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=21';
 import { validarSessaoAtual } from './auth-guard.js?v=21';
+import { registrarFerramentasExtra } from './ferramentas-extra.js?v=21';
 
 // Marca "R + PP" compartilhada
 carregarMarcaComFoto();
@@ -118,6 +119,14 @@ appTiles.forEach((tile) => {
 });
 
 appVoltar?.addEventListener('click', voltarAoLancador);
+
+/** Registra as ferramentas extras (menu hambúrguer + telas) */
+registrarFerramentasExtra({
+    APPS,
+    abrirApp,
+    fecharApp,
+    URL_LANCADOR
+});
 
 /** Mantém a tela em sincronia com a URL (hash) e com o botão "voltar" */
 function sincronizarTela() {

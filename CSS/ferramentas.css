@@ -1017,8 +1017,257 @@ a.app-tile:hover {
     .notas-input,
     .notas-textarea,
     .notas-status::before,
-    .notas-toast {
+    .notas-toast,
+    .ferramentas-botao,
+    .ferramentas-select,
+    .ferramentas-input {
         transition: none;
         animation: none;
     }
+}
+
+/* ==========================================================
+   NOVAS FERRAMENTAS (views integradas ao launcher)
+   ========================================================== */
+
+.ferramentas-dica {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+/* ---------- Campos e inputs das ferramentas ---------- */
+
+.ferramentas-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 12px;
+}
+
+.ferramentas-campo--botoes {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 0;
+}
+
+.ferramentas-label {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.ferramentas-input,
+.ferramentas-select {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ferramentas-input::placeholder,
+.ferramentas-select::placeholder {
+    color: var(--muted);
+    opacity: 0.75;
+}
+
+.ferramentas-input:focus-visible,
+.ferramentas-select:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ferramentas-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23716a65' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+    padding-right: 36px;
+}
+
+.ferramentas-grupo {
+    margin-bottom: 14px;
+}
+
+/* ---------- Linha de 2 colunas (desktop) ---------- */
+
+.ferramentas-linha {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 480px) {
+    .ferramentas-linha {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Botões das ferramentas ---------- */
+
+.ferramentas-botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.16s ease,
+        border-color 0.16s ease, box-shadow 0.16s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-align: center;
+}
+
+.ferramentas-botao:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.ferramentas-botao:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.ferramentas-botao:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.ferramentas-botao:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.ferramentas-botao--primario {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: var(--accent-shadow-sm);
+}
+
+.ferramentas-botao--primario:hover:not(:disabled) {
+    background: var(--accent-dark);
+    color: var(--on-accent);
+}
+
+.ferramentas-botao--secundario {
+    width: auto;
+    min-width: 48px;
+    padding: 0;
+    font-size: 18px;
+    line-height: 1;
+}
+
+/* ---------- Resultado e erro ---------- */
+
+.ferramentas-resultado {
+    margin-top: 14px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface-2);
+}
+
+.ferramentas-resultado-valor {
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.01em;
+}
+
+.ferramentas-resultado-detalhe {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.ferramentas-resultado-aviso {
+    margin: 10px 0 0;
+    font-size: 11px;
+    color: var(--muted);
+    font-style: italic;
+}
+
+.ferramentas-erro {
+    margin: 6px 0 0;
+    padding: 8px 10px;
+    border: 1px solid rgba(176, 48, 48, 0.35);
+    border-radius: 10px;
+    background: rgba(176, 48, 48, 0.12);
+    color: #b03030;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+/* ---------- Aviso de carregamento ---------- */
+
+.ferramentas-aviso--carregando {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+/* ---------- Personalização: tamanho dos botões ---------- */
+
+html[data-botoes-tamanho="grande"] .calc-btn {
+    min-height: 64px;
+    font-size: 22px;
+}
+
+html[data-botoes-tamanho="grande"] .ferramentas-botao {
+    min-height: 56px;
+    font-size: 15px;
+    padding: 0 22px;
+}
+
+/* ---------- Personalização: modo de exibição compacto ---------- */
+
+html[data-exibicao="compacto"] .ferramentas-card {
+    padding: 14px;
+}
+
+html[data-exibicao="compacto"] .ferramentas-campo {
+    margin-bottom: 8px;
+}
+
+html[data-exibicao="compacto"] .ferramentas-label {
+    font-size: 10.5px;
+}
+
+html[data-exibicao="compacto"] .ferramentas-resultado {
+    padding: 12px;
 }

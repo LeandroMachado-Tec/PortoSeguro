@@ -8,12 +8,12 @@
     <meta name="color-scheme" content="light dark">
     <meta name="description" content="Ferramentas do PortoSeguro: calculadora, bloco de notas e estúdio de fotos para editar imagens e criar colagens.">
     <!-- CSP: Adicione a URL do seu projeto Supabase (ex: https://abcdefgh.supabase.co) -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co; connect-src 'self' https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co https://api.frankfurter.app; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 
     <title>Porto Seguro | Ferramentas</title>
 
     <link rel="stylesheet" href="../CSS/style.css?v=21">
-    <link rel="stylesheet" href="../CSS/ferramentas.css?v=21">
+    <link rel="stylesheet" href="../CSS/ferramentas.css?v=22">
 
     <!-- Aplica o tema salvo antes da renderização (evita flash) -->
     <script src="../JS/security.js?v=21"></script>
@@ -31,22 +31,59 @@
                     <span>Porto Seguro</span>
                 </div>
 
-                <button
-                    id="theme-toggle"
-                    type="button"
-                    class="theme-toggle"
-                    aria-label="Alternar tema claro e escuro"
-                    title="Alternar tema"
-                >
-                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.6 8.6 0 1 0 10.8 10.8Z" />
-                    </svg>
-                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="4.3" />
-                        <path d="M12 2.7v2.1M12 19.2v2.1M4.7 4.7l1.5 1.5M17.8 17.8l1.5 1.5M2.7 12h2.1M19.2 12h2.1M4.7 19.3l1.5-1.5M17.8 6.2l1.5-1.5" />
-                    </svg>
-                </button>
+                <div class="topbar-actions">
+                    <button
+                        id="menu-ferramentas"
+                        type="button"
+                        class="menu-btn"
+                        aria-label="Abrir o menu de ferramentas"
+                        aria-expanded="false"
+                        aria-controls="painel-ferramentas"
+                        title="Menu de ferramentas"
+                    >
+                        <span class="menu-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Menu de ferramentas</span>
+                    </button>
+
+                    <button
+                        id="theme-toggle"
+                        type="button"
+                        class="theme-toggle"
+                        aria-label="Alternar tema claro e escuro"
+                        title="Alternar tema"
+                    >
+                        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.6 8.6 0 1 0 10.8 10.8Z" />
+                        </svg>
+                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4.3" />
+                            <path d="M12 2.7v2.1M12 19.2v2.1M4.7 4.7l1.5 1.5M17.8 17.8l1.5 1.5M2.7 12h2.1M19.2 12h2.1M4.7 19.3l1.5-1.5M17.8 6.2l1.5-1.5" />
+                        </svg>
+                    </button>
+                </div>
             </header>
+
+            <!-- ============ MENU DE FERRAMENTAS (hambúrguer) ============ -->
+            <div
+                id="painel-ferramentas"
+                class="menu-panel"
+                hidden
+                aria-modal="true"
+                role="dialog"
+                aria-label="Menu de ferramentas"
+            >
+                <div class="menu-backdrop" data-menu-fechar></div>
+                <div class="menu-content">
+                    <div class="menu-header">
+                        <div class="menu-title">Ferramentas</div>
+                        <button id="menu-fechar" class="menu-close" aria-label="Fechar o menu de ferramentas" data-menu-fechar></button>
+                    </div>
+                    <ul class="menu-items" role="list"></ul>
+                    <div class="menu-footer">
+                        Funciona sem internet (exceto o conversor de moedas)
+                    </div>
+                </div>
+            </div>
 
             <!-- ============ TELA 1: LANÇADOR DE APPS ============ -->
             <section id="ferramentas-intro" class="intro">
@@ -302,6 +339,559 @@
                         </div>
                     </section>
                 </div>
+
+                <!-- ---------- CONVERSOR DE UNIDADES ---------- -->
+                <div id="view-unidades" class="app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Conversor de unidades">
+                        <div class="ferramentas-card-head">
+                            <h2 class="ferramentas-card-titulo">
+                                <span class="ferramentas-card-icone" aria-hidden="true">📏</span>
+                                <span>Conversor de unidades</span>
+                            </h2>
+                            <span class="ferramentas-badge">Funciona sem internet</span>
+                        </div>
+                        <p class="ferramentas-dica">
+                            Converte comprimento, peso, temperatura, volume e
+                            velocidade entre as unidades mais usadas.
+                        </p>
+
+                        <div class="ferramentas-campo">
+                            <label class="ferramentas-label" for="unidade-categoria">Grandeza</label>
+                            <select id="unidade-categoria" class="ferramentas-select">
+                                <option value="comprimento">Comprimento</option>
+                                <option value="peso">Peso / massa</option>
+                                <option value="temperatura">Temperatura</option>
+                                <option value="volume">Volume</option>
+                                <option value="velocidade">Velocidade</option>
+                            </select>
+                        </div>
+
+                        <div class="ferramentas-linha">
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="unidade-valor">Valor</label>
+                                <input
+                                    id="unidade-valor"
+                                    class="ferramentas-input"
+                                    type="number"
+                                    step="any"
+                                    placeholder="0"
+                                    aria-label="Valor a converter"
+                                >
+                            </div>
+                            <div class="ferramentas-campo ferramentas-campo--botoes">
+                                <button id="unidade-inverter" type="button" class="ferramentas-botao ferramentas-botao--secundario" aria-label="Inverter unidades">
+                                    <span aria-hidden="true">⇄</span>
+                                </button>
+                                <button id="unidade-converter" type="button" class="ferramentas-botao ferramentas-botao--primario">Converter</button>
+                            </div>
+                        </div>
+
+                        <div class="ferramentas-linha">
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="unidade-de">De</label>
+                                <select id="unidade-de" class="ferramentas-select"></select>
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="unidade-para">Para</label>
+                                <select id="unidade-para" class="ferramentas-select"></select>
+                            </div>
+                        </div>
+
+                        <p id="unidade-erro" class="ferramentas-erro" role="alert" hidden></p>
+                        <div id="unidade-resultado" class="ferramentas-resultado" hidden>
+                            <p class="ferramentas-resultado-valor" id="unidade-resultado-texto"></p>
+                            <p class="ferramentas-resultado-detalhe" id="unidade-resultado-detalhe"></p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ---------- CALCULADORA DE PORCENTAGEM ---------- -->
+                <div id="view-porcentagem" class="app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Calculadora de porcentagem">
+                        <div class="ferramentas-card-head">
+                            <h2 class="ferramentas-card-titulo">
+                                <span class="ferramentas-card-icone" aria-hidden="true">💸</span>
+                                <span>Calculadora de porcentagem</span>
+                            </h2>
+                            <span class="ferramentas-badge">Funciona sem internet</span>
+                        </div>
+                        <p class="ferramentas-dica">
+                            Descontos, aumentos, gorjetas e variação
+                            percentual. Preencha os campos marcados.
+                        </p>
+
+                        <div class="ferramentas-campo">
+                            <label class="ferramentas-label" for="porcentagem-modo">O que deseja calcular?</label>
+                            <select id="porcentagem-modo" class="ferramentas-select">
+                                <option value="desconto">Desconto sobre um preço</option>
+                                <option value="aumento">Aumento sobre um preço</option>
+                                <option value="gorjeta">Gorjeta sobre a conta</option>
+                                <option value="variacao">Variação percentual entre dois valores</option>
+                            </select>
+                        </div>
+
+                        <div id="porcentagem-grupo-desconto" class="ferramentas-grupo" data-modo="desconto">
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="porcentagem-preco">Preço original (R$)</label>
+                                <input id="porcentagem-preco" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="porcentagem-desconto">Desconto (%)</label>
+                                <input id="porcentagem-desconto" class="ferramentas-input" type="number" step="0.01" min="0" max="100" placeholder="0">
+                            </div>
+                        </div>
+
+                        <div id="porcentagem-grupo-aumento" class="ferramentas-grupo" data-modo="aumento" hidden>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="porcentagem-preco-a">Preço original (R$)</label>
+                                <input id="porcentagem-preco-a" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="porcentagem-aumento">Aumento (%)</label>
+                                <input id="porcentagem-aumento" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0">
+                            </div>
+                        </div>
+
+                        <div id="porcentagem-grupo-gorjeta" class="ferramentas-grupo" data-modo="gorjeta" hidden>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="porcentagem-conta">Valor da conta (R$)</label>
+                                <input id="porcentagem-conta" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="porcentagem-gorjeta">Gorjeta (%)</label>
+                                <input id="porcentagem-gorjeta" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="10">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="porcentagem-pessoas">Nº de pessoas</label>
+                                <input id="porcentagem-pessoas" class="ferramentas-input" type="number" min="1" value="1">
+                            </div>
+                        </div>
+
+                        <div id="porcentagem-grupo-variacao" class="ferramentas-grupo" data-modo="variacao" hidden>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="porcentagem-inicial">Valor inicial</label>
+                                <input id="porcentagem-inicial" class="ferramentas-input" type="number" step="any" placeholder="0">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="porcentagem-final">Valor final</label>
+                                <input id="porcentagem-final" class="ferramentas-input" type="number" step="any" placeholder="0">
+                            </div>
+                        </div>
+
+                        <div class="ferramentas-campo ferramentas-campo--botoes">
+                            <button id="porcentagem-calcular" type="button" class="ferramentas-botao ferramentas-botao--primario">Calcular</button>
+                        </div>
+
+                        <p id="porcentagem-erro" class="ferramentas-erro" role="alert" hidden></p>
+                        <div id="porcentagem-resultado" class="ferramentas-resultado" hidden>
+                            <p class="ferramentas-resultado-valor" id="porcentagem-resultado-texto"></p>
+                            <p class="ferramentas-resultado-detalhe" id="porcentagem-resultado-detalhe"></p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ---------- CONVERSOR DE MOEDAS ---------- -->
+                <div id="view-moedas" class="app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Conversor de moedas">
+                        <div class="ferramentas-card-head">
+                            <h2 class="ferramentas-card-titulo">
+                                <span class="ferramentas-card-icone" aria-hidden="true">💱</span>
+                                <span>Conversor de moedas</span>
+                            </h2>
+                            <span class="ferramentas-badge">Consulta taxas ao vivo</span>
+                        </div>
+                        <p class="ferramentas-dica">
+                            Converte entre moedas usando taxas públicas atualizadas
+                            (Frankfurter, base BCE). Não armazena nem inventa taxas.
+                        </p>
+
+                        <div class="ferramentas-campo">
+                            <label class="ferramentas-label" for="moedas-de">De</label>
+                            <select id="moedas-de" class="ferramentas-select"></select>
+                        </div>
+                        <div class="ferramentas-campo">
+                            <label class="ferramentas-label" for="moedas-para">Para</label>
+                            <select id="moedas-para" class="ferramentas-select"></select>
+                        </div>
+                        <div class="ferramentas-linha">
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="moedas-valor">Valor</label>
+                                <input id="moedas-valor" class="ferramentas-input" type="number" step="any" min="0" placeholder="0,00">
+                            </div>
+                            <div class="ferramentas-campo ferramentas-campo--botoes">
+                                <button id="moedas-inverter" type="button" class="ferramentas-botao ferramentas-botao--secundario" aria-label="Inverter moedas"><span aria-hidden="true">⇄</span></button>
+                                <button id="moedas-atualizar" type="button" class="ferramentas-botao ferramentas-botao--primario">Atualizar taxas</button>
+                            </div>
+                        </div>
+
+                        <div id="moedas-loading" class="ferramentas-aviso ferramentas-aviso--carregando" hidden>
+                            <span aria-hidden="true">⟳</span> Atualizando taxas…
+                        </div>
+                        <p id="moedas-erro" class="ferramentas-erro" role="alert" hidden></p>
+
+                        <div id="moedas-resultado" class="ferramentas-resultado" hidden>
+                            <p class="ferramentas-resultado-valor" id="moedas-resultado-texto"></p>
+                            <p id="moedas-atualizacao" class="ferramentas-resultado-detalhe"></p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ---------- CALCULADORAS FINANCEIRAS ---------- -->
+                <div id="view-financeiras" class="app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Calculadoras financeiras">
+                        <div class="ferramentas-card-head">
+                            <h2 class="ferramentas-card-titulo">
+                                <span class="ferramentas-card-icone" aria-hidden="true">💰</span>
+                                <span>Calculadoras financeiras</span>
+                            </h2>
+                            <span class="ferramentas-badge">Funciona sem internet</span>
+                        </div>
+                        <p class="ferramentas-dica">
+                            Juros simples, juros compostos, parcelas de empréstimo
+                            e investimento com aportes mensais. Resultados são
+                            estimativas, não recomendação financeira.
+                        </p>
+
+                        <div class="ferramentas-campo">
+                            <label class="ferramentas-label" for="financeiras-modo">Tipo de cálculo</label>
+                            <select id="financeiras-modo" class="ferramentas-select">
+                                <option value="juros-simples">Juros simples</option>
+                                <option value="juros-compostos">Juros compostos</option>
+                                <option value="parcelas">Parcelas (empréstimo / financiamento)</option>
+                                <option value="investimento">Investimento com aporte mensal</option>
+                            </select>
+                        </div>
+
+                        <div id="financeiras-grupo-juros-simples" class="ferramentas-grupo" data-modo="juros-simples">
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-capital">Capital inicial (R$)</label>
+                                <input id="financeiras-capital" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-taxa">Taxa de juros (% ao mês)</label>
+                                <input id="financeiras-taxa" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-tempo">Tempo (meses)</label>
+                                <input id="financeiras-tempo" class="ferramentas-input" type="number" min="0" placeholder="0">
+                            </div>
+                        </div>
+
+                        <div id="financeiras-grupo-juros-compostos" class="ferramentas-grupo" data-modo="juros-compostos" hidden>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-capital-c">Capital inicial (R$)</label>
+                                <input id="financeiras-capital-c" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-taxa-c">Taxa de juros (% ao mês)</label>
+                                <input id="financeiras-taxa-c" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-tempo-c">Tempo (meses)</label>
+                                <input id="financeiras-tempo-c" class="ferramentas-input" type="number" min="0" placeholder="0">
+                            </div>
+                        </div>
+
+                        <div id="financeiras-grupo-parcelas" class="ferramentas-grupo" data-modo="parcelas" hidden>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-valor-p">Valor do bem (R$)</label>
+                                <input id="financeiras-valor-p" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-taxa-p">Taxa de juros (% ao mês)</label>
+                                <input id="financeiras-taxa-p" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-nparcelas">Nº de parcelas</label>
+                                <input id="financeiras-nparcelas" class="ferramentas-input" type="number" min="1" placeholder="12">
+                            </div>
+                        </div>
+
+                        <div id="financeiras-grupo-investimento" class="ferramentas-grupo" data-modo="investimento" hidden>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-aporte-inicial">Aporte inicial (R$)</label>
+                                <input id="financeiras-aporte-inicial" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-aporte-mes">Aporte mensal (R$)</label>
+                                <input id="financeiras-aporte-mes" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-taxa-i">Rentabilidade (% ao mês)</label>
+                                <input id="financeiras-taxa-i" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="financeiras-tempo-i">Tempo (meses)</label>
+                                <input id="financeiras-tempo-i" class="ferramentas-input" type="number" min="0" placeholder="0">
+                            </div>
+                        </div>
+
+                        <div class="ferramentas-campo ferramentas-campo--botoes">
+                            <button id="financeiras-calcular" type="button" class="ferramentas-botao ferramentas-botao--primario">Calcular</button>
+                        </div>
+
+                        <p id="financeiras-erro" class="ferramentas-erro" role="alert" hidden></p>
+                        <div id="financeiras-resultado" class="ferramentas-resultado" hidden>
+                            <p class="ferramentas-resultado-valor" id="financeiras-resultado-texto"></p>
+                            <p class="ferramentas-resultado-detalhe" id="financeiras-resultado-detalhe"></p>
+                            <p class="ferramentas-resultado-aviso">
+                                Estimativa ilustrativa — não é recomendação de investimento.
+                            </p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ---------- CALCULADORA DE DATAS ---------- -->
+                <div id="view-datas" class="app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Calculadora de datas">
+                        <div class="ferramentas-card-head">
+                            <h2 class="ferramentas-card-titulo">
+                                <span class="ferramentas-card-icone" aria-hidden="true">📅</span>
+                                <span>Calculadora de datas</span>
+                            </h2>
+                            <span class="ferramentas-badge">Funciona sem internet</span>
+                        </div>
+                        <p class="ferramentas-dica">
+                            Dias entre duas datas, prazo com data final e idade a
+                            partir da data de nascimento.
+                        </p>
+
+                        <div class="ferramentas-campo">
+                            <label class="ferramentas-label" for="datas-modo">O que deseja calcular?</label>
+                            <select id="datas-modo" class="ferramentas-select">
+                                <option value="dias-entre">Dias entre duas datas</option>
+                                <option value="prazo">Data final a partir de um prazo (dias)</option>
+                                <option value="idade">Idade a partir do nascimento</option>
+                            </select>
+                        </div>
+
+                        <div id="datas-grupo-dias-entre" class="ferramentas-grupo" data-modo="dias-entre">
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="datas-inicio">Data inicial</label>
+                                <input id="datas-inicio" class="ferramentas-input" type="date">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="datas-fim">Data final</label>
+                                <input id="datas-fim" class="ferramentas-input" type="date">
+                            </div>
+                        </div>
+
+                        <div id="datas-grupo-prazo" class="ferramentas-grupo" data-modo="prazo" hidden>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="datas-inicio-p">Data inicial</label>
+                                <input id="datas-inicio-p" class="ferramentas-input" type="date">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="datas-prazo">Prazo (dias)</label>
+                                <input id="datas-prazo" class="ferramentas-input" type="number" min="0" placeholder="0">
+                            </div>
+                        </div>
+
+                        <div id="datas-grupo-idade" class="ferramentas-grupo" data-modo="idade" hidden>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="datas-nascimento">Data de nascimento</label>
+                                <input id="datas-nascimento" class="ferramentas-input" type="date">
+                            </div>
+                        </div>
+
+                        <div class="ferramentas-campo ferramentas-campo--botoes">
+                            <button id="datas-calcular" type="button" class="ferramentas-botao ferramentas-botao--primario">Calcular</button>
+                        </div>
+
+                        <p id="datas-erro" class="ferramentas-erro" role="alert" hidden></p>
+                        <div id="datas-resultado" class="ferramentas-resultado" hidden>
+                            <p class="ferramentas-resultado-valor" id="datas-resultado-texto"></p>
+                            <p class="ferramentas-resultado-detalhe" id="datas-resultado-detalhe"></p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ---------- CALCULADORA DE IMC ---------- -->
+                <div id="view-imc" class="app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Calculadora de IMC">
+                        <div class="ferramentas-card-head">
+                            <h2 class="ferramentas-card-titulo">
+                                <span class="ferramentas-card-icone" aria-hidden="true">⚖️</span>
+                                <span>Calculadora de IMC</span>
+                            </h2>
+                            <span class="ferramentas-badge">Funciona sem internet</span>
+                        </div>
+                        <p class="ferramentas-dica">
+                        Índice de Massa Corporal: peso dividido pela altura ao
+                        quadrado. Referência da Organização Mundial da Saúde.
+                        </p>
+
+                        <div class="ferramentas-linha">
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="imc-peso">Peso (kg)</label>
+                                <input id="imc-peso" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="imc-altura">Altura (m)</label>
+                                <input id="imc-altura" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                        </div>
+
+                        <div class="ferramentas-campo ferramentas-campo--botoes">
+                            <button id="imc-calcular" type="button" class="ferramentas-botao ferramentas-botao--primario">Calcular IMC</button>
+                        </div>
+
+                        <p id="imc-erro" class="ferramentas-erro" role="alert" hidden></p>
+                        <div id="imc-resultado" class="ferramentas-resultado" hidden>
+                            <p class="ferramentas-resultado-valor" id="imc-resultado-texto"></p>
+                            <p class="ferramentas-resultado-detalhe" id="imc-resultado-detalhe"></p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ---------- ESTIMATIVA DE VIAGEM ---------- -->
+                <div id="view-viagem" class="app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Estimativa de viagem">
+                        <div class="ferramentas-card-head">
+                            <h2 class="ferramentas-card-titulo">
+                                <span class="ferramentas-card-icone" aria-hidden="true">⛽</span>
+                                <span>Estimativa de viagem</span>
+                            </h2>
+                            <span class="ferramentas-badge">Funciona sem internet</span>
+                        </div>
+                        <p class="ferramentas-dica">
+                            Consumo de combustível e custo estimado da viagem,
+                            com opção de pedágios e divisão entre pessoas.
+                        </p>
+
+                        <div class="ferramentas-linha">
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="viagem-distancia">Distância (km)</label>
+                                <input id="viagem-distancia" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="viagem-consumo">Consumo (km por litro)</label>
+                                <input id="viagem-consumo" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0">
+                            </div>
+                        </div>
+                        <div class="ferramentas-linha">
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="viagem-preco">Preço do combustível (R$/l)</label>
+                                <input id="viagem-preco" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="viagem-pedagio">Pedágios (R$)</label>
+                                <input id="viagem-pedagio" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                        </div>
+                        <div class="ferramentas-campo">
+                            <label class="ferramentas-label" for="viagem-pessoas">Nº de pessoas (para dividir o custo)</label>
+                            <input id="viagem-pessoas" class="ferramentas-input" type="number" min="1" value="1">
+                        </div>
+
+                        <div class="ferramentas-campo ferramentas-campo--botoes">
+                            <button id="viagem-calcular" type="button" class="ferramentas-botao ferramentas-botao--primario">Calcular viagem</button>
+                        </div>
+
+                        <p id="viagem-erro" class="ferramentas-erro" role="alert" hidden></p>
+                        <div id="viagem-resultado" class="ferramentas-resultado" hidden>
+                            <p class="ferramentas-resultado-valor" id="viagem-resultado-texto"></p>
+                            <p class="ferramentas-resultado-detalhe" id="viagem-resultado-detalhe"></p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ---------- DIVISÃO DE CONTAS ---------- -->
+                <div id="view-divisao" class="app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Divisão de contas">
+                        <div class="ferramentas-card-head">
+                            <h2 class="ferramentas-card-titulo">
+                                <span class="ferramentas-card-icone" aria-hidden="true">🧾</span>
+                                <span>Divisão de contas</span>
+                            </h2>
+                            <span class="ferramentas-badge">Funciona sem internet</span>
+                        </div>
+                        <p class="ferramentas-dica">
+                            Divide o total da conta entre as pessoas, com opção de
+                            incluir gorjeta.
+                        </p>
+
+                        <div class="ferramentas-linha">
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="divisao-total">Total da conta (R$)</label>
+                                <input id="divisao-total" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0,00">
+                            </div>
+                            <div class="ferramentas-campo">
+                                <label class="ferramentas-label" for="divisao-gorjeta">Gorjeta (%)</label>
+                                <input id="divisao-gorjeta" class="ferramentas-input" type="number" step="0.01" min="0" placeholder="0">
+                            </div>
+                        </div>
+                        <div class="ferramentas-campo">
+                            <label class="ferramentas-label" for="divisao-pessoas">Nº de pessoas</label>
+                            <input id="divisao-pessoas" class="ferramentas-input" type="number" min="1" value="1">
+                        </div>
+
+                        <div class="ferramentas-campo ferramentas-campo--botoes">
+                            <button id="divisao-calcular" type="button" class="ferramentas-botao ferramentas-botao--primario">Dividir conta</button>
+                        </div>
+
+                        <p id="divisao-erro" class="ferramentas-erro" role="alert" hidden></p>
+                        <div id="divisao-resultado" class="ferramentas-resultado" hidden>
+                            <p class="ferramentas-resultado-valor" id="divisao-resultado-texto"></p>
+                            <p class="ferramentas-resultado-detalhe" id="divisao-resultado-detalhe"></p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ---------- PERSONALIZAÇÃO DA INTERFACE ---------- -->
+                <div id="view-personalizacao" class="app-view" hidden>
+                    <section class="ferramentas-card" aria-label="Personalização da interface">
+                        <div class="ferramentas-card-head">
+                            <h2 class="ferramentas-card-titulo">
+                                <span class="ferramentas-card-icone" aria-hidden="true">🎨</span>
+                                <span>Personalização da interface</span>
+                            </h2>
+                            <span class="ferramentas-badge">Suas preferências ficam no navegador</span>
+                        </div>
+                        <p class="ferramentas-dica">
+                            Escolha o tema, a cor de destaque, o tamanho dos botões
+                            e o modo de exibição. Vale para todo o site de ferramentas.
+                        </p>
+
+                        <div class="ferramentas-campo">
+                            <label class="ferramentas-label" for="peso-tema">Tema</label>
+                            <select id="personalizacao-tema" class="ferramentas-select">
+                                <option value="auto">Automático (do sistema)</option>
+                                <option value="claro">Claro</option>
+                                <option value="escuro">Escuro</option>
+                            </select>
+                        </div>
+
+                        <div class="ferramentas-campo">
+                            <label class="ferramentas-label" for="personalizacao-cor">Cor de destaque</label>
+                            <input id="personalizacao-cor" class="ferramentas-input" type="color" value="#8d3544">
+                        </div>
+
+                        <div class="ferramentas-campo">
+                            <label class="ferramentas-label" for="personalizacao-botoes">Tamanho dos botões</label>
+                            <select id="personalizacao-botoes" class="ferramentas-select">
+                                <option value="normal">Normal</option>
+                                <option value="grande">Grande (mais fácil de tocar)</option>
+                            </select>
+                        </div>
+
+                        <div class="ferramentas-campo">
+                            <label class="ferramentas-label" for="personalizacao-exibicao">Modo de exibição</label>
+                            <select id="personalizacao-exibicao" class="ferramentas-select">
+                                <option value="conforto">Conforto (espaçamento padrão)</option>
+                                <option value="compacto">Compacto (mais itens por tela)</option>
+                            </select>
+                        </div>
+
+                        <div class="ferramentas-campo ferramentas-campo--botoes">
+                            <button id="personalizacao-aplicar" type="button" class="ferramentas-botao ferramentas-botao--primario">Aplicar e salvar</button>
+                            <button id="personalizacao-resetar" type="button" class="ferramentas-botao ferramentas-botao--secundario">Redefinir padrões</button>
+                        </div>
+
+                        <p id="personalizacao-erro" class="ferramentas-erro" role="alert" hidden></p>
+                        <p id="personalizacao-aviso" class="ferramentas-dica" style="margin-top:10px"></p>
+                    </section>
+                </div>
             </section>
 
             <footer class="ferramentas-rodape">
@@ -312,6 +902,7 @@
 
     <!-- Supabase JS Client (CDN) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-    <script type="module" src="../JS/ferramentas.js?v=21"></script>
+    <script type="module" src="../JS/ferramentas.js?v=22"></script>
+    <script type="module" src="../JS/ferramentas-extra.js?v=32"></script>
 </body>
 </html>

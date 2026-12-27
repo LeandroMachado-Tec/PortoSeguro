@@ -36,7 +36,7 @@ import {
     mensagemAcessoNegado
 } from '../core/auth-guard.js?v=21';
 
-import { ehAdmin } from './admin-guard.js?v=21';
+import { ehAdmin } from '../core/admin-guard.js?v=21';
 
 console.log('[script.js] Imports carregados');
 

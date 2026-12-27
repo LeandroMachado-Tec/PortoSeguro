@@ -16,7 +16,7 @@
    ========================================================== */
 
 import { carregarMarcaComFoto, observarMarcaCompartilhada } from '../core/brand.js?v=21';
-import { validarAcessoAdmin } from './admin-guard.js?v=21';
+import { validarAcessoAdmin } from '../core/admin-guard.js?v=21';
 import {
     listarEncontrosAdmin,
     criarEncontroAdmin,

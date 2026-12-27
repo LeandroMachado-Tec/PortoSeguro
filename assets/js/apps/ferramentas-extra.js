@@ -904,6 +904,10 @@ export async function registrarFerramentasExtra({ APPS, abrirApp, fecharApp, URL
             `;
             botao.addEventListener('click', () => {
                 fecharMenu();
+                // Mantém a URL/histórico em sincronia com o app aberto,
+                // igual ao clique nos cards do lançador.
+                history.replaceState({ app: null }, '', URL_LANCADOR);
+                history.pushState({ app: chave }, '', `#${chave}`);
                 abrirApp(chave);
             });
             item.appendChild(botao);

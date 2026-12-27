@@ -188,6 +188,32 @@
     border-color: var(--accent-dark);
 }
 
+.history-item-erro {
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.history-item-erro[hidden] {
+    display: none;
+}
+
+@media (max-width: 480px) {
+    .history-item-link {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        min-height: 48px;
+        font-size: 13px;
+    }
+}
+
 .history-item-actions {
     display: flex;
     justify-content: center;

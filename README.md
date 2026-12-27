@@ -19,6 +19,7 @@ Um site especial para guardar nossos momentos, poemas e memórias.
 | Página | O que é |
 |--------|---------|
 | `index.html` | Sorteio de um encontro (romântico, comida, passeio ou música) |
+| `pages/musica.html` | Player de músicas com vídeo incorporado do YouTube e controles próprios |
 | `pages/ferramentas.html` | Launcher com Calculadora, Bloco de Notas e 9 ferramentas extras |
 | `pages/estudio-fotos.html` | Editar foto e criar colagem (100% local) |
 | `pages/calendario.html` | Compromissos + feriados do Brasil |
@@ -29,6 +30,8 @@ Um site especial para guardar nossos momentos, poemas e memórias.
 | `pages/poemas.html` | Galáxia de poemas |
 | `pages/sobre.html` | Sobre o projeto |
 | `pages/login.html` | Login (Google ou e-mail/senha) |
+
+As músicas abrem o player interno (`pages/musica.html`), que usa a YouTube IFrame Player API oficial: o vídeo é reproduzido pelo próprio YouTube, com controles personalizados, estados de carregamento/erro e fundo ajustável pelas variáveis em `assets/css/apps/musica.css`.
 
 ---
 

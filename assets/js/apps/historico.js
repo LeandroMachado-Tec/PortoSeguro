@@ -15,6 +15,12 @@ import {
 
 import { carregarMarcaComFoto, observarMarcaCompartilhada } from '../core/brand.js?v=21';
 import { validarSessaoAtual } from '../core/auth-guard.js?v=21';
+import {
+    ehCategoriaMusica,
+    extrairVideoIdYoutube,
+    criarUrlPlayerMusica,
+    MENSAGEM_SEM_VIDEO
+} from '../core/musica.js?v=22';
 
 const botoesCategoriaHistorico = document.querySelectorAll("#history-category-grid [data-cat]");
 const textoCategoriaHistorico = document.getElementById("history-selected-label");
@@ -64,11 +70,19 @@ function configurarEventos() {
 
     // Event delegation for pending buttons
     listaHistorico.addEventListener("click", (event) => {
-        const target = event.target;
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+
         if (target.classList.contains("history-pending-remove-btn")) {
             removerDosPendentes(target.dataset.id);
         } else if (target.classList.contains("history-pending-mark-btn")) {
             marcarPendenteComoFeito(target.dataset.id);
+        } else {
+            const linkMusica = target.closest("a.history-item-link--musica");
+            if (linkMusica && linkMusica.getAttribute("data-sem-video") === "true") {
+                event.preventDefault();
+                mostrarErroLinkMusica(linkMusica);
+            }
         }
     });
 }
@@ -152,9 +166,36 @@ async function carregarHistorico() {
 function criarItemHistorico(item) {
     const dataFormatada = formatDate(item.data);
     const temCusto = item.custo && item.custo !== "R$ 0";
-    const temLink = item.link;
+    const ehMusica = ehCategoriaMusica(item.categoria);
+    const linkSeguro = item.link ? sanitizarUrlExterno(item.link) : "";
+    const videoId = linkSeguro ? extrairVideoIdYoutube(linkSeguro) : "";
     const isPendente = categoriaHistoricoSelecionada === "Pendentes";
     const itemId = item.id || `${item.titulo}|${item.categoria}`;
+
+    let linkHtml = "";
+    if (ehMusica) {
+        const href = videoId
+            ? criarUrlPlayerMusica(videoId, {
+                titulo: item.titulo,
+                descricao: item.descricao
+            })
+            : "#";
+        const semVideo = videoId ? "" : ' data-sem-video="true"';
+        const rotulo = videoId
+            ? "Ouvir Música no player do site"
+            : "Ouvir Música — vídeo do YouTube não vinculado";
+        linkHtml = `
+            <a href="${escapeHtml(href)}" class="history-item-link history-item-link--musica"${semVideo} aria-label="${rotulo}">
+                Ouvir Música
+            </a>
+        `;
+    } else if (linkSeguro) {
+        linkHtml = `
+            <a href="${escapeHtml(linkSeguro)}" target="_blank" rel="noopener noreferrer" class="history-item-link">
+                ${escapeHtml(item.linkTexto || "Abrir link")}
+            </a>
+        `;
+    }
 
     // For pending items, show different buttons
     let botoesHtml = "";
@@ -208,15 +249,29 @@ function criarItemHistorico(item) {
                 ` : ""}
             </div>
 
-            ${temLink ? `
-            <a href="${escapeHtml(sanitizarUrlExterno(item.link))}" target="_blank" rel="noopener noreferrer" class="history-item-link">
-                ${escapeHtml(item.linkTexto || "Abrir link")}
-            </a>
-            ` : ""}
+            ${linkHtml}
 
             ${botoesHtml}
         </article>
     `;
+}
+
+function mostrarErroLinkMusica(link) {
+    const artigo = link.closest(".history-item");
+    if (!artigo) return;
+
+    let erro = artigo.querySelector(".history-item-erro");
+    if (!erro) {
+        erro = document.createElement("p");
+        erro.className = "history-item-erro";
+        erro.setAttribute("role", "alert");
+        const acoes = artigo.querySelector(".history-item-actions");
+        artigo.insertBefore(erro, acoes);
+    }
+
+    erro.textContent = MENSAGEM_SEM_VIDEO;
+    erro.hidden = false;
+    mensagemStatusHistorico.textContent = MENSAGEM_SEM_VIDEO;
 }
 
 async function desmarcarItem(itemId) {

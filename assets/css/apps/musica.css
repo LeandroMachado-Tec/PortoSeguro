@@ -1,0 +1,1121 @@
+/* ==========================================================
+   PLAYER DE MÚSICA - ESTILOS ESPECÍFICOS
+   ==========================================================
+   Visual do player (pages/musica.html): palco do YouTube
+   incorporado, informações da música, controles personalizados
+   e fundo atraente com identidade do PortoSeguro.
+
+   PERSONALIZAÇÃO DO FUNDO E DAS CORES
+   -----------------------------------
+   Tudo é controlado pelas variáveis abaixo (definidas para o
+   tema claro e para o tema escuro). Para trocar o visual,
+   basta alterar os valores, por exemplo:
+
+     --player-bg-imagem: url("../images/meu-fundo.jpg");
+     --player-bg-gradiente: linear-gradient(160deg, #200b12, #3a1622);
+     --player-textura: repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 1px, transparent 1px 16px);
+     --player-brilho-1: rgba(240, 166, 179, 0.35);
+     --player-brilho-2: rgba(214, 146, 91, 0.22);
+     --player-destaque: #c56d7c;
+
+   A lógica do player (assets/js/apps/musica.js) não depende
+   de nenhuma cor: só de estrutura, estados e controles.
+   ========================================================== */
+
+/* ----------------------------------------------------------
+   1. VARIÁVEIS DE TEMA DO PLAYER (tema claro - padrão/fallback)
+   ---------------------------------------------------------- */
+
+:root {
+    --player-bg-base: #f4ece8;
+    --player-bg-gradiente: linear-gradient(158deg, #f9f1ec 0%, #f0dde3 52%, #f4e7d8 100%);
+    --player-bg-imagem: none;
+    --player-brilho-1: rgba(141, 53, 68, 0.20);
+    --player-brilho-2: rgba(214, 146, 91, 0.26);
+    --player-brilho-3: rgba(141, 53, 68, 0.10);
+    --player-textura: repeating-linear-gradient(
+        135deg,
+        rgba(141, 53, 68, 0.045) 0 1px,
+        transparent 1px 14px
+    );
+
+    --player-cartao-bg: rgba(255, 253, 250, 0.92);
+    --player-cartao-borda: rgba(141, 53, 68, 0.16);
+    --player-cartao-sombra: 0 24px 60px rgba(86, 42, 52, 0.16);
+
+    --player-texto: #24211f;
+    --player-texto-suave: #625955;
+    --player-destaque: #8d3544;
+    --player-destaque-forte: #712735;
+    --player-destaque-suave: #f1dfe2;
+    --player-sobre-destaque: #ffffff;
+    --player-status-bg: #f4e9e6;
+    --player-trilha: #e3d5d3;
+    --player-miniatura: #fffdfa;
+
+    --player-controle-bg: #fffdfa;
+    --player-controle-borda: #ddd5cd;
+    --player-foco: #8d3544;
+    --player-ok: #1d6b46;
+    --player-erro-texto: #9b2c2c;
+    --player-palco-bg: #120d0f;
+    --player-palco-borda: rgba(255, 255, 255, 0.08);
+}
+
+/* Tema escuro + claro automáticos (light-dark) */
+@supports (color: light-dark(#000, #fff)) {
+    :root {
+        --player-bg-base: light-dark(#f4ece8, #120f10);
+        --player-bg-gradiente: light-dark(
+            linear-gradient(158deg, #f9f1ec 0%, #f0dde3 52%, #f4e7d8 100%),
+            linear-gradient(158deg, #171214 0%, #25151c 52%, #1d1713 100%)
+        );
+        --player-brilho-1: light-dark(rgba(141, 53, 68, 0.20), rgba(197, 109, 124, 0.28));
+        --player-brilho-2: light-dark(rgba(214, 146, 91, 0.26), rgba(214, 146, 91, 0.16));
+        --player-brilho-3: light-dark(rgba(141, 53, 68, 0.10), rgba(197, 109, 124, 0.14));
+        --player-textura: light-dark(
+            repeating-linear-gradient(135deg, rgba(141, 53, 68, 0.045) 0 1px, transparent 1px 14px),
+            repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 14px)
+        );
+
+        --player-cartao-bg: light-dark(rgba(255, 253, 250, 0.92), rgba(33, 30, 29, 0.88));
+        --player-cartao-borda: light-dark(rgba(141, 53, 68, 0.16), rgba(255, 255, 255, 0.08));
+        --player-cartao-sombra: light-dark(0 24px 60px rgba(86, 42, 52, 0.16), 0 26px 70px rgba(0, 0, 0, 0.45));
+
+        --player-texto: light-dark(#24211f, #f3efeb);
+        --player-texto-suave: light-dark(#625955, #c7bcb6);
+        --player-destaque: light-dark(#8d3544, #d98a99);
+        --player-destaque-forte: light-dark(#712735, #f0a6b3);
+        --player-destaque-suave: light-dark(#f1dfe2, #43282e);
+        --player-sobre-destaque: light-dark(#ffffff, #211518);
+        --player-status-bg: light-dark(#f4e9e6, #2e2624);
+        --player-trilha: light-dark(#e3d5d3, rgba(255, 255, 255, 0.20));
+        --player-miniatura: light-dark(#fffdfa, #f3efeb);
+
+        --player-controle-bg: light-dark(#fffdfa, #2b2725);
+        --player-controle-borda: light-dark(#ddd5cd, #5a524e);
+        --player-foco: light-dark(#8d3544, #f0a6b3);
+        --player-ok: light-dark(#1d6b46, #7ee2a8);
+        --player-erro-texto: light-dark(#9b2c2c, #ff9b95);
+        --player-palco-bg: light-dark(#120d0f, #0b0809);
+        --player-palco-borda: light-dark(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.07));
+    }
+}
+
+/* Tema fixo escolhido manualmente (valores explícitos, sem light-dark) */
+html[data-theme="claro"] {
+    --player-bg-base: #f4ece8;
+    --player-bg-gradiente: linear-gradient(158deg, #f9f1ec 0%, #f0dde3 52%, #f4e7d8 100%);
+    --player-brilho-1: rgba(141, 53, 68, 0.20);
+    --player-brilho-2: rgba(214, 146, 91, 0.26);
+    --player-brilho-3: rgba(141, 53, 68, 0.10);
+    --player-textura: repeating-linear-gradient(
+        135deg,
+        rgba(141, 53, 68, 0.045) 0 1px,
+        transparent 1px 14px
+    );
+
+    --player-cartao-bg: rgba(255, 253, 250, 0.92);
+    --player-cartao-borda: rgba(141, 53, 68, 0.16);
+    --player-cartao-sombra: 0 24px 60px rgba(86, 42, 52, 0.16);
+
+    --player-texto: #24211f;
+    --player-texto-suave: #625955;
+    --player-destaque: #8d3544;
+    --player-destaque-forte: #712735;
+    --player-destaque-suave: #f1dfe2;
+    --player-sobre-destaque: #ffffff;
+    --player-status-bg: #f4e9e6;
+    --player-trilha: #e3d5d3;
+    --player-miniatura: #fffdfa;
+
+    --player-controle-bg: #fffdfa;
+    --player-controle-borda: #ddd5cd;
+    --player-foco: #8d3544;
+    --player-ok: #1d6b46;
+    --player-erro-texto: #9b2c2c;
+    --player-palco-bg: #120d0f;
+    --player-palco-borda: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="escuro"] {
+    --player-bg-base: #120f10;
+    --player-bg-gradiente: linear-gradient(158deg, #171214 0%, #25151c 52%, #1d1713 100%);
+    --player-brilho-1: rgba(197, 109, 124, 0.28);
+    --player-brilho-2: rgba(214, 146, 91, 0.16);
+    --player-brilho-3: rgba(197, 109, 124, 0.14);
+    --player-textura: repeating-linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.035) 0 1px,
+        transparent 1px 14px
+    );
+
+    --player-cartao-bg: rgba(33, 30, 29, 0.88);
+    --player-cartao-borda: rgba(255, 255, 255, 0.08);
+    --player-cartao-sombra: 0 26px 70px rgba(0, 0, 0, 0.45);
+
+    --player-texto: #f3efeb;
+    --player-texto-suave: #c7bcb6;
+    --player-destaque: #d98a99;
+    --player-destaque-forte: #f0a6b3;
+    --player-destaque-suave: #43282e;
+    --player-sobre-destaque: #211518;
+    --player-status-bg: #2e2624;
+    --player-trilha: rgba(255, 255, 255, 0.20);
+    --player-miniatura: #f3efeb;
+
+    --player-controle-bg: #2b2725;
+    --player-controle-borda: #5a524e;
+    --player-foco: #f0a6b3;
+    --player-ok: #7ee2a8;
+    --player-erro-texto: #ff9b95;
+    --player-palco-bg: #0b0809;
+    --player-palco-borda: rgba(255, 255, 255, 0.07);
+}
+
+/* ==========================================================
+   2. FUNDO DA PÁGINA (cores, gradientes, textura e imagem)
+   ========================================================== */
+
+body.musica-body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background-color: var(--player-bg-base);
+    background-image: var(--player-bg-imagem), var(--player-bg-gradiente);
+    background-size: cover, auto;
+    background-position: center, center;
+    background-repeat: no-repeat, no-repeat;
+    color: var(--player-texto);
+}
+
+.musica-app {
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 18px;
+    overflow-x: hidden;
+}
+
+/* Camada decorativa: brilhos coloridos + textura (fixos atrás do cartão) */
+.musica-brilho {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+        radial-gradient(70% 52% at 8% 4%, var(--player-brilho-1), transparent 68%),
+        radial-gradient(58% 46% at 96% 10%, var(--player-brilho-2), transparent 70%),
+        radial-gradient(72% 58% at 50% 108%, var(--player-brilho-3), transparent 72%),
+        var(--player-textura);
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+}
+
+.musica-app [hidden] {
+    display: none !important;
+}
+
+.shell-musica {
+    position: relative;
+    z-index: 1;
+    max-width: 560px;
+}
+
+/* ==========================================================
+   3. CABEÇALHO (voltar + marca + tema)
+   ========================================================== */
+
+.musica-topbar {
+    gap: 10px;
+    margin: 2px 0 18px;
+}
+
+.musica-topbar .brand {
+    min-width: 0;
+    gap: 9px;
+    white-space: nowrap;
+}
+
+.back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--player-controle-borda);
+    border-radius: 12px;
+    background: var(--player-controle-bg);
+    color: var(--player-texto);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease,
+        color 0.16s ease, transform 0.16s ease;
+}
+
+.back-btn:hover {
+    border-color: var(--player-destaque);
+    background: var(--player-destaque-suave);
+    color: var(--player-destaque-forte);
+}
+
+.back-btn:active {
+    transform: scale(0.97);
+}
+
+.back-btn:focus-visible {
+    outline: 3px solid var(--player-foco);
+    outline-offset: 3px;
+}
+
+.back-icon {
+    display: block;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.back-text {
+    display: inline-block;
+}
+
+/* ==========================================================
+   4. CARTÃO PRINCIPAL DO PLAYER
+   ========================================================== */
+
+.musica-noscript {
+    margin: 0 0 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--player-controle-borda);
+    border-radius: 16px;
+    background: var(--player-cartao-bg);
+    color: var(--player-texto);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.musica-cartao {
+    display: grid;
+    grid-template-areas:
+        "info"
+        "palco"
+        "controles";
+    gap: 14px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--player-cartao-borda);
+    border-radius: 24px;
+    background: var(--player-cartao-bg);
+    box-shadow: var(--player-cartao-sombra);
+    color: var(--player-texto);
+    -webkit-backdrop-filter: blur(14px) saturate(1.08);
+    backdrop-filter: blur(14px) saturate(1.08);
+}
+
+/* ==========================================================
+   5. INFORMAÇÕES DA MÚSICA (capa, título, artista, estado)
+   ========================================================== */
+
+.musica-info {
+    grid-area: info;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.musica-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 8px;
+    margin: 0;
+    color: var(--player-destaque-forte);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    line-height: 1.3;
+    text-transform: uppercase;
+}
+
+.musica-eyebrow-ponto {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 4px var(--player-destaque-suave);
+}
+
+.musica-info-topo {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-width: 0;
+}
+
+.musica-capa-moldura {
+    position: relative;
+    width: 88px;
+    height: 88px;
+    flex: 0 0 auto;
+    overflow: hidden;
+    border: 1px solid var(--player-cartao-borda);
+    border-radius: 17px;
+    background: linear-gradient(145deg, var(--player-destaque-suave), var(--player-bg-base));
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+}
+
+.musica-capa {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.musica-capa-placeholder {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    color: var(--player-destaque);
+}
+
+.musica-capa-placeholder svg {
+    width: 44%;
+    height: 44%;
+    opacity: 0.85;
+}
+
+.musica-info-texto {
+    min-width: 0;
+}
+
+.musica-titulo {
+    margin: 0;
+    color: var(--player-texto);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(22px, 5.4vw, 29px);
+    font-weight: 500;
+    line-height: 1.13;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+}
+
+.musica-artista {
+    margin: 6px 0 0;
+    color: var(--player-destaque-forte);
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.musica-descricao {
+    margin: 0;
+    color: var(--player-texto-suave);
+    font-size: 13.5px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.musica-status {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 8px;
+    max-width: 100%;
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--player-status-bg);
+    color: var(--player-destaque-forte);
+    font-size: 12px;
+    font-weight: 750;
+    line-height: 1.35;
+}
+
+.musica-status-ponto {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.musica-status[data-tipo="carregando"] {
+    color: var(--player-texto-suave);
+}
+
+.musica-status[data-tipo="reproduzindo"] {
+    color: var(--player-ok);
+}
+
+.musica-status[data-tipo="erro"] {
+    color: var(--player-erro-texto);
+}
+
+.musica-status[data-tipo="carregando"] .musica-status-ponto {
+    animation: musica-pulsar 1.1s ease-in-out infinite;
+}
+
+.musica-status[data-tipo="reproduzindo"] .musica-status-ponto {
+    animation: musica-pulsar 0.9s ease-in-out infinite;
+}
+
+@keyframes musica-pulsar {
+    0%, 100% {
+        opacity: 0.35;
+        transform: scale(0.8);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.15);
+    }
+}
+
+/* ==========================================================
+   6. PALCO DO VÍDEO (iframe oficial do YouTube)
+   ========================================================== */
+
+.musica-palco {
+    grid-area: palco;
+    min-width: 0;
+}
+
+.musica-palco-interno {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--player-palco-borda);
+    border-radius: 18px;
+    background: var(--player-palco-bg);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+}
+
+.musica-palco-interno iframe,
+#player-iframe {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+/* Em estado de erro o palco cresce para caber a mensagem e as ações */
+.musica-cartao[data-estado="erro"] .musica-palco-interno {
+    aspect-ratio: auto;
+    min-height: 292px;
+}
+
+.musica-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+    background: linear-gradient(160deg, rgba(26, 16, 19, 0.96), rgba(12, 9, 10, 0.98));
+    color: #fff7f4;
+    text-align: center;
+}
+
+/* Carregando */
+.musica-spinner {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    border: 3px solid rgba(255, 255, 255, 0.22);
+    border-top-color: #f0a6b3;
+    border-radius: 50%;
+    animation: musica-girar 0.9s linear infinite;
+}
+
+.musica-carregando-texto {
+    color: #f4e7e9;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+@keyframes musica-girar {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Erro */
+.musica-erro {
+    gap: 8px;
+    padding: 18px 16px;
+    overflow-y: auto;
+    outline: none;
+}
+
+.musica-erro:focus-visible {
+    outline: 3px solid #f0a6b3;
+    outline-offset: -4px;
+}
+
+.musica-erro-icone {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffb3ad;
+}
+
+.musica-erro-icone svg {
+    width: 24px;
+    height: 24px;
+}
+
+.musica-erro-titulo {
+    margin: 0;
+    color: #ffe9e7;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.musica-erro-mensagem {
+    max-width: 38ch;
+    margin: 0;
+    color: #f1dedd;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.musica-erro-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.musica-erro-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.musica-erro-btn-primario {
+    background: #f0a6b3;
+    border-color: #f0a6b3;
+    color: #211518;
+}
+
+.musica-erro-btn-primario:hover {
+    background: #ffd0d8;
+    border-color: #ffd0d8;
+}
+
+.musica-erro-btn-secundario {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.42);
+    color: #fff7f4;
+}
+
+.musica-erro-btn-secundario:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.musica-erro-btn:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 2px;
+}
+
+/* ==========================================================
+   7. CONTROLES PERSONALIZADOS
+   ========================================================== */
+
+.musica-controles {
+    grid-area: controles;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.musica-progresso {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.musica-tempo {
+    flex: 0 0 auto;
+    min-width: 36px;
+    color: var(--player-texto-suave);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    text-align: center;
+}
+
+.musica-tempo:first-child {
+    text-align: left;
+}
+
+/* Sliders (progresso e volume) */
+.musica-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-y;
+}
+
+.musica-slider-progresso {
+    --preenchimento: 0%;
+    flex: 1 1 auto;
+}
+
+.musica-slider-volume {
+    --preenchimento: 100%;
+    flex: 1 1 70px;
+    min-width: 56px;
+}
+
+.musica-slider::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(
+        to right,
+        var(--player-destaque) 0%,
+        var(--player-destaque) var(--preenchimento, 0%),
+        var(--player-trilha) var(--preenchimento, 0%),
+        var(--player-trilha) 100%
+    );
+}
+
+.musica-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin-top: -7px;
+    border: 3px solid var(--player-destaque);
+    border-radius: 50%;
+    background: var(--player-miniatura);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    transition: transform 0.12s ease;
+}
+
+.musica-slider::-moz-range-track {
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(
+        to right,
+        var(--player-destaque) 0%,
+        var(--player-destaque) var(--preenchimento, 0%),
+        var(--player-trilha) var(--preenchimento, 0%),
+        var(--player-trilha) 100%
+    );
+}
+
+.musica-slider::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border: 3px solid var(--player-destaque);
+    border-radius: 50%;
+    background: var(--player-miniatura);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.musica-slider:hover::-webkit-slider-thumb,
+.musica-slider:active::-webkit-slider-thumb {
+    transform: scale(1.08);
+}
+
+.musica-slider:focus-visible {
+    outline: 3px solid var(--player-foco);
+    outline-offset: 2px;
+}
+
+.musica-slider:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.musica-slider:disabled::-webkit-slider-thumb {
+    box-shadow: none;
+    transform: none;
+}
+
+/* Botões (play/pause e volume/mudo) */
+.musica-botoes {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.musica-btn-play {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    min-height: 56px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--player-destaque);
+    color: var(--player-sobre-destaque);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(141, 53, 68, 0.26);
+    transition: background 0.16s ease, transform 0.16s ease,
+        box-shadow 0.16s ease, opacity 0.16s ease;
+}
+
+.musica-btn-play:hover:not(:disabled) {
+    background: var(--player-destaque-forte);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px rgba(141, 53, 68, 0.32);
+}
+
+.musica-btn-play:active:not(:disabled) {
+    transform: translateY(0) scale(0.985);
+}
+
+.musica-btn-play:disabled {
+    opacity: 0.55;
+    cursor: default;
+    box-shadow: none;
+}
+
+.musica-btn-play:focus-visible {
+    outline: 3px solid var(--player-foco);
+    outline-offset: 3px;
+}
+
+.musica-icone {
+    display: block;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+}
+
+.musica-icone-pause {
+    display: none;
+}
+
+.musica-app[data-estado="reproduzindo"] .musica-icone-play {
+    display: none;
+}
+
+.musica-app[data-estado="reproduzindo"] .musica-icone-pause {
+    display: block;
+}
+
+.musica-btn-play-texto {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.musica-volume {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.musica-btn-icone {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 auto;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--player-controle-borda);
+    border-radius: 14px;
+    background: var(--player-controle-bg);
+    color: var(--player-texto);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease,
+        color 0.16s ease, opacity 0.16s ease;
+}
+
+.musica-btn-icone:hover:not(:disabled) {
+    border-color: var(--player-destaque);
+    background: var(--player-destaque-suave);
+    color: var(--player-destaque-forte);
+}
+
+.musica-btn-icone:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.musica-btn-icone:focus-visible {
+    outline: 3px solid var(--player-foco);
+    outline-offset: 3px;
+}
+
+.musica-btn-icone .musica-icone {
+    width: 22px;
+    height: 22px;
+}
+
+.musica-icone-mudo {
+    display: none;
+}
+
+#player-mudo[aria-pressed="true"] {
+    border-color: var(--player-destaque);
+    background: var(--player-destaque-suave);
+    color: var(--player-destaque-forte);
+}
+
+#player-mudo[aria-pressed="true"] .musica-icone-volume {
+    display: none;
+}
+
+#player-mudo[aria-pressed="true"] .musica-icone-mudo {
+    display: block;
+}
+
+/* ==========================================================
+   8. AVISO DE RODAPÉ
+   ========================================================== */
+
+.musica-aviso {
+    max-width: 620px;
+    margin: 14px auto 0;
+    padding: 0 6px;
+    color: var(--player-texto-suave);
+    font-size: 11.5px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+/* ==========================================================
+   9. RESPONSIVO
+   ========================================================== */
+
+/* Telas intermediárias (tablets pequenos / celulares grandes) */
+@media (min-width: 560px) {
+    .musica-app {
+        padding: 22px 20px;
+    }
+
+    .musica-cartao {
+        gap: 16px;
+        padding: 22px;
+        border-radius: 28px;
+    }
+
+    .musica-capa-moldura {
+        width: 104px;
+        height: 104px;
+        border-radius: 20px;
+    }
+
+    .musica-titulo {
+        font-size: clamp(26px, 4.6vw, 32px);
+    }
+
+    .musica-btn-play {
+        padding: 0 26px;
+    }
+}
+
+/* Tablets e desktop: palco ao lado das informações/controles */
+@media (min-width: 760px) {
+    .musica-app {
+        display: flex;
+        align-items: center;
+        padding: 28px 24px;
+    }
+
+    .shell-musica {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .musica-topbar {
+        margin-bottom: 22px;
+    }
+
+    .musica-cartao {
+        grid-template-columns: minmax(0, 1.14fr) minmax(0, 0.86fr);
+        grid-template-areas:
+            "palco info"
+            "palco controles";
+        gap: 18px 26px;
+        padding: 26px;
+    }
+
+    .musica-palco {
+        align-self: center;
+    }
+
+    .musica-palco-interno {
+        border-radius: 20px;
+    }
+
+    .musica-info {
+        gap: 11px;
+    }
+
+    .musica-capa-moldura {
+        width: 96px;
+        height: 96px;
+    }
+
+    .musica-titulo {
+        font-size: clamp(27px, 2.6vw, 32px);
+    }
+
+    .musica-descricao {
+        font-size: 13px;
+    }
+
+    .musica-controles {
+        align-self: end;
+        gap: 8px;
+    }
+
+    .musica-cartao[data-estado="erro"] .musica-palco-interno {
+        min-height: 300px;
+    }
+
+    .musica-aviso {
+        margin-top: 16px;
+    }
+}
+
+/* Alvos de toque confortáveis em celulares */
+@media (max-width: 480px) {
+    .back-btn {
+        min-height: 48px;
+    }
+}
+
+/* Telas bem pequenas (até 380px) */
+@media (max-width: 380px) {
+    .musica-app {
+        padding: 14px;
+    }
+
+    .musica-topbar {
+        gap: 6px;
+        margin-bottom: 14px;
+    }
+
+    .musica-topbar .brand {
+        gap: 7px;
+        font-size: 12.5px;
+    }
+
+    .musica-topbar .brand-mark {
+        width: 40px;
+        height: 40px;
+        font-size: 11px;
+    }
+
+    .back-btn {
+        gap: 6px;
+        padding: 8px 10px;
+        font-size: 13px;
+    }
+
+    .musica-cartao {
+        gap: 12px;
+        padding: 13px;
+        border-radius: 20px;
+    }
+
+    .musica-capa-moldura {
+        width: 78px;
+        height: 78px;
+        border-radius: 15px;
+    }
+
+    .musica-info-topo {
+        gap: 11px;
+    }
+
+    .musica-titulo {
+        font-size: 21px;
+    }
+
+    .musica-btn-play {
+        gap: 7px;
+        min-height: 54px;
+        padding: 0 15px;
+        font-size: 14px;
+    }
+
+    .musica-btn-icone {
+        width: 46px;
+        height: 46px;
+    }
+
+    .musica-tempo {
+        min-width: 33px;
+        font-size: 12px;
+    }
+
+    .musica-progresso {
+        gap: 7px;
+    }
+
+    .musica-cartao[data-estado="erro"] .musica-palco-interno {
+        min-height: 282px;
+    }
+}
+
+/* Telas de toque: alvos maiores nos sliders */
+@media (hover: none) and (pointer: coarse) {
+    .musica-slider::-webkit-slider-thumb {
+        width: 24px;
+        height: 24px;
+        margin-top: -8px;
+    }
+
+    .musica-slider::-moz-range-thumb {
+        width: 24px;
+        height: 24px;
+    }
+}

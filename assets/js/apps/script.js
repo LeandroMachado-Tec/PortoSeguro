@@ -37,6 +37,12 @@ import {
 } from '../core/auth-guard.js?v=21';
 
 import { ehAdmin } from '../core/admin-guard.js?v=21';
+import {
+    ehCategoriaMusica,
+    extrairVideoIdYoutube,
+    criarUrlPlayerMusica,
+    MENSAGEM_SEM_VIDEO
+} from '../core/musica.js?v=22';
 
 console.log('[script.js] Imports carregados');
 
@@ -64,6 +70,9 @@ const resultadoCusto = document.getElementById("result-cost");
 const resultadoCustoLabel = document.getElementById("result-cost-label");
 const resultadoMetaRight = document.getElementById("result-meta-right");
 const resultadoLink = document.getElementById("result-link");
+const resultadoLinkIcone = document.getElementById("result-link-icon");
+const resultadoLinkTexto = document.getElementById("result-link-texto");
+const resultadoLinkErro = document.getElementById("result-link-erro");
 const botaoMarcar = document.getElementById("mark-btn");
 const botaoPendente = document.getElementById("pending-btn");
 const acoesResultado = document.getElementById("result-actions");
@@ -298,14 +307,56 @@ function exibirResultado(encontro) {
     resultadoDescricao.textContent = escapeHtml(encontro.descricao);
     resultadoDuracao.textContent = encontro.duracao;
 
+    // Limpa aviso de música sem vídeo e vínculos antigos do botão
+    esconderErroDoLinkMusica();
+    resultadoLink.removeAttribute("aria-label");
+    resultadoLink.removeAttribute("data-sem-video");
+
+    const ehMusica = ehCategoriaMusica(encontro.categoria);
+    const linkSeguro = encontro.link && encontro.link !== "#"
+        ? sanitizarUrlExterno(encontro.link)
+        : "";
+    const videoId = linkSeguro ? extrairVideoIdYoutube(linkSeguro) : "";
+
     // Handle cost vs link in the same grid position
-    if (encontro.link) {
-        // Show link (for Músicas category)
+    if (ehMusica) {
+        // Músicas sempre abrem o player interno (ou avisam quando não há vídeo)
         resultadoCustoLabel.style.display = "none";
         resultadoCusto.style.display = "none";
-        // URL sanitizada: bloqueia javascript:, data: e outros esquemas perigosos
-        resultadoLink.href = sanitizarUrlExterno(encontro.link);
-        resultadoLink.textContent = encontro.linkTexto || "Abrir link";
+        resultadoLinkIcone.hidden = false;
+        resultadoLinkTexto.textContent = "Ouvir Música";
+
+        if (videoId) {
+            resultadoLink.href = criarUrlPlayerMusica(videoId, {
+                titulo: encontro.titulo,
+                descricao: encontro.descricao
+            });
+            resultadoLink.removeAttribute("target");
+            resultadoLink.removeAttribute("rel");
+            resultadoLink.setAttribute(
+                "aria-label",
+                `Ouvir música ${encontro.titulo} no player do site`
+            );
+        } else {
+            resultadoLink.href = "#";
+            resultadoLink.setAttribute("data-sem-video", "true");
+            resultadoLink.setAttribute(
+                "aria-label",
+                `Ouvir música ${encontro.titulo} — vídeo do YouTube não vinculado`
+            );
+        }
+
+        resultadoLink.style.display = "inline-flex";
+        resultadoMetaRight.style.display = "block";
+    } else if (linkSeguro) {
+        // Link externo para categorias que não são de músicas
+        resultadoCustoLabel.style.display = "none";
+        resultadoCusto.style.display = "none";
+        resultadoLinkIcone.hidden = true;
+        resultadoLinkTexto.textContent = encontro.linkTexto || "Abrir link";
+        resultadoLink.href = linkSeguro;
+        resultadoLink.target = "_blank";
+        resultadoLink.rel = "noopener noreferrer";
         resultadoLink.style.display = "inline-flex";
         resultadoMetaRight.style.display = "block";
     } else if (encontro.custo) {
@@ -317,6 +368,7 @@ function exibirResultado(encontro) {
         resultadoMetaRight.style.display = "block";
     } else {
         // Hide both
+        resultadoLink.style.display = "none";
         resultadoMetaRight.style.display = "none";
     }
 
@@ -386,7 +438,9 @@ async function alternarMarcar() {
             duracao: encontroAtual.duracao,
             custo: encontroAtual.custo || null,
             link: encontroAtual.link || null,
-            linkTexto: encontroAtual.linkTexto || null
+            linkTexto: ehCategoriaMusica(encontroAtual.categoria)
+                ? "Ouvir Música"
+                : (encontroAtual.linkTexto || null)
         });
         mensagemDeStatus.textContent = (encontroAtual.categoria === "Músicas" ? "Marcada como ouvida!" : "Marcada como feita!")
             + avisoSeSalvoLocal(result);
@@ -431,7 +485,9 @@ async function alternarPendente() {
             duracao: encontroAtual.duracao,
             custo: encontroAtual.custo || null,
             link: encontroAtual.link || null,
-            linkTexto: encontroAtual.linkTexto || null
+            linkTexto: ehCategoriaMusica(encontroAtual.categoria)
+                ? "Ouvir Música"
+                : (encontroAtual.linkTexto || null)
         });
         if (result.jaExiste) {
             mensagemDeStatus.textContent = "Este encontro já está nos pendentes!";
@@ -466,6 +522,12 @@ botaoSortearNovamente.addEventListener("click", sortearEncontro);
 botaoRecolher?.addEventListener("click", recolherResultado);
 botaoMarcar?.addEventListener("click", alternarMarcar);
 botaoPendente?.addEventListener("click", alternarPendente);
+resultadoLink?.addEventListener("click", (event) => {
+    if (resultadoLink.getAttribute("data-sem-video") === "true") {
+        event.preventDefault();
+        mostrarErroDoLinkMusica(MENSAGEM_SEM_VIDEO);
+    }
+});
 
 /* ==========================================================
    8. MENU HAMBÚRGUER
@@ -652,6 +714,21 @@ function recolherResultado() {
         }
     }, 280);
     mensagemDeStatus.textContent = "Resultado recolhido.";
+}
+
+function mostrarErroDoLinkMusica(mensagem) {
+    if (!resultadoLinkErro) return;
+    resultadoLinkErro.textContent = mensagem;
+    resultadoLinkErro.hidden = false;
+    resultadoLink.setAttribute("aria-describedby", "result-link-erro");
+    mensagemDeStatus.textContent = mensagem;
+}
+
+function esconderErroDoLinkMusica() {
+    if (!resultadoLinkErro) return;
+    resultadoLinkErro.hidden = true;
+    resultadoLinkErro.textContent = "";
+    resultadoLink.removeAttribute("aria-describedby");
 }
 
 /* ==========================================================

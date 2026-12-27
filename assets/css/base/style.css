@@ -1013,7 +1013,7 @@ button:focus-visible {
     font-weight: 800;
 }
 
-/* Link do YouTube no resultado - aparece apenas para Músicas, ao lado da Duração */
+/* Link de música no resultado - aparece para Músicas e abre o player interno */
 /* Oculto por padrão (o JS revela via CSSOM) - evita style="" inline (CSP restrita) */
 .result-link {
     display: none;
@@ -1026,10 +1026,30 @@ button:focus-visible {
     border-radius: 12px;
     background: var(--accent-soft);
     color: var(--accent-dark);
+    font-family: inherit;
     font-size: 13px;
     font-weight: 700;
+    text-align: center;
     text-decoration: none;
+    cursor: pointer;
     transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+@media (max-width: 480px) {
+    .result-link {
+        min-height: 48px;
+    }
+}
+
+.result-link-icon {
+    display: block;
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+}
+
+.result-link-icon[hidden] {
+    display: none;
 }
 
 .result-link:hover {
@@ -1041,6 +1061,27 @@ button:focus-visible {
 
 .result-link:active {
     transform: translateY(0);
+}
+
+.result-link:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.result-link-erro {
+    margin: 8px 0 0;
+    padding: 9px 11px;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.result-link-erro[hidden] {
+    display: none;
 }
 
 .again {

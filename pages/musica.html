@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8d3544">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171514">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Player de músicas do PortoSeguro: ouça as músicas do nosso cantinho pelo player oficial do YouTube incorporado, com controles personalizados.">
+    <!-- CSP: YouTube IFrame Player API + Supabase + miniaturas oficiais -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com; style-src 'self'; img-src 'self' data: https://tahnsujhnsephjulkauy.supabase.co https://i.ytimg.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://tahnsujhnsephjulkauy.supabase.co wss://tahnsujhnsephjulkauy.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+
+    <title>Porto Seguro | Player de Música</title>
+
+    <link rel="stylesheet" href="../assets/css/base/style.css?v=22">
+    <link rel="stylesheet" href="../assets/css/apps/musica.css?v=22">
+
+    <!-- Aplica o tema salvo antes da renderização (evita flash) -->
+    <script src="../assets/js/core/security.js?v=21"></script>
+    <script src="../assets/js/core/theme.js?v=21"></script>
+</head>
+<body class="musica-body">
+    <main id="musica-app" class="date-app musica-app" data-estado="carregando">
+        <div class="musica-brilho" aria-hidden="true"></div>
+
+        <div class="shell shell-musica">
+            <header class="topbar musica-topbar">
+                <button
+                    id="player-voltar"
+                    type="button"
+                    class="back-btn"
+                    aria-label="Voltar para a página anterior"
+                >
+                    <svg class="back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M19 12H5" />
+                        <path d="m11 6-6 6 6 6" />
+                    </svg>
+                    <span class="back-text">Voltar</span>
+                </button>
+
+                <div class="brand">
+                    <span class="brand-mark" aria-hidden="true">R + PP</span>
+                    <span>Porto Seguro</span>
+                </div>
+
+                <button
+                    id="theme-toggle"
+                    type="button"
+                    class="theme-toggle"
+                    aria-label="Alternar tema claro e escuro"
+                    title="Alternar tema"
+                >
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.6 8.6 0 1 0 10.8 10.8Z" />
+                    </svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4.3" />
+                        <path d="M12 2.7v2.1M12 19.2v2.1M4.7 4.7l1.5 1.5M17.8 17.8l1.5 1.5M2.7 12h2.1M19.2 12h2.1M4.7 19.3l1.5-1.5M17.8 6.2l1.5-1.5" />
+                    </svg>
+                </button>
+            </header>
+
+            <noscript>
+                <p class="musica-noscript">Ative o JavaScript para usar o player de música do PortoSeguro.</p>
+            </noscript>
+
+            <section
+                id="musica-cartao"
+                class="musica-cartao"
+                data-estado="carregando"
+                aria-busy="true"
+                aria-labelledby="player-titulo"
+            >
+                <!-- ============ INFORMAÇÕES DA MÚSICA ============ -->
+                <div class="musica-info">
+                    <p class="musica-eyebrow">
+                        <span class="musica-eyebrow-ponto" aria-hidden="true"></span>
+                        Player Porto Seguro
+                    </p>
+
+                    <div class="musica-info-topo">
+                        <div class="musica-capa-moldura">
+                            <img
+                                id="player-capa"
+                                class="musica-capa"
+                                alt="Arte de capa da música"
+                                width="132"
+                                height="132"
+                                decoding="async"
+                                referrerpolicy="no-referrer"
+                                hidden
+                            >
+                            <span id="player-capa-placeholder" class="musica-capa-placeholder" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                    <path d="M9 18.5V6.2l10-2v12.1" />
+                                    <ellipse cx="6.4" cy="18.6" rx="2.7" ry="2.2" />
+                                    <ellipse cx="16.4" cy="16.4" rx="2.7" ry="2.2" />
+                                </svg>
+                            </span>
+                        </div>
+
+                        <div class="musica-info-texto">
+                            <h1 id="player-titulo" class="musica-titulo">Música</h1>
+                            <p id="player-artista" class="musica-artista" hidden></p>
+                        </div>
+                    </div>
+
+                    <p id="player-descricao" class="musica-descricao" hidden></p>
+
+                    <p
+                        id="player-status"
+                        class="musica-status"
+                        data-tipo="carregando"
+                        role="status"
+                        aria-live="polite"
+                        aria-atomic="true"
+                    >
+                        <span class="musica-status-ponto" aria-hidden="true"></span>
+                        <span id="player-status-texto">Carregando player...</span>
+                    </p>
+                </div>
+
+                <!-- ============ PALCO DO VÍDEO (YouTube IFrame Player API) ============ -->
+                <div class="musica-palco">
+                    <div class="musica-palco-interno">
+                        <div id="player-iframe" class="musica-iframe"></div>
+
+                        <div id="player-carregando" class="musica-overlay musica-carregando" aria-hidden="true">
+                            <span class="musica-spinner"></span>
+                            <span class="musica-carregando-texto">Preparando o player…</span>
+                        </div>
+
+                        <div
+                            id="player-erro"
+                            class="musica-overlay musica-erro"
+                            role="alert"
+                            tabindex="-1"
+                            hidden
+                        >
+                            <span class="musica-erro-icone" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                    <path d="M12 3.2 2.6 19.8h18.8L12 3.2Z" />
+                                    <path d="M12 9.2v4.8" />
+                                    <circle cx="12" cy="16.9" r="0.9" fill="currentColor" stroke="none" />
+                                </svg>
+                            </span>
+                            <h2 id="player-erro-titulo" class="musica-erro-titulo">Não foi possível reproduzir</h2>
+                            <p id="player-erro-mensagem" class="musica-erro-mensagem"></p>
+                            <div class="musica-erro-acoes">
+                                <button id="player-tentar" type="button" class="musica-erro-btn musica-erro-btn-primario">
+                                    Tentar novamente
+                                </button>
+                                <a
+                                    id="player-youtube-link"
+                                    class="musica-erro-btn musica-erro-btn-secundario"
+                                    href="#"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    hidden
+                                >
+                                    Abrir no YouTube
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============ CONTROLES PERSONALIZADOS ============ -->
+                <div class="musica-controles" role="group" aria-label="Controles de reprodução">
+                    <div class="musica-progresso">
+                        <span id="player-tempo-atual" class="musica-tempo" aria-hidden="true">0:00</span>
+                        <input
+                            id="player-progresso"
+                            class="musica-slider musica-slider-progresso"
+                            type="range"
+                            min="0"
+                            max="100"
+                            value="0"
+                            step="1"
+                            aria-label="Progresso da música"
+                            aria-valuetext="0:00 de 0:00"
+                            disabled
+                        >
+                        <span id="player-tempo-total" class="musica-tempo" aria-hidden="true">0:00</span>
+                    </div>
+
+                    <div class="musica-botoes">
+                        <button
+                            id="player-play"
+                            type="button"
+                            class="musica-btn-play"
+                            aria-label="Carregando player"
+                            disabled
+                        >
+                            <svg class="musica-icone musica-icone-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
+                            </svg>
+                            <svg class="musica-icone musica-icone-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+                                <rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+                            </svg>
+                            <span id="player-play-texto" class="musica-btn-play-texto" aria-hidden="true">Ouvir</span>
+                        </button>
+
+                        <div class="musica-volume">
+                            <button
+                                id="player-mudo"
+                                type="button"
+                                class="musica-btn-icone"
+                                aria-label="Silenciar"
+                                aria-pressed="false"
+                                disabled
+                            >
+                                <svg class="musica-icone musica-icone-volume" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M4 9.5h3.2L11.5 6v12L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" fill="currentColor" />
+                                    <path d="M15 9a4.2 4.2 0 0 1 0 6M17.6 6.6a7.8 7.8 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                                </svg>
+                                <svg class="musica-icone musica-icone-mudo" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M4 9.5h3.2L11.5 6v12L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" fill="currentColor" />
+                                    <path d="m15.2 9.2 4.6 5.6M19.8 9.2l-4.6 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                                </svg>
+                            </button>
+                            <input
+                                id="player-volume"
+                                class="musica-slider musica-slider-volume"
+                                type="range"
+                                min="0"
+                                max="100"
+                                value="100"
+                                step="1"
+                                aria-label="Volume"
+                                aria-valuetext="100%"
+                                disabled
+                            >
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <p class="musica-aviso">
+                Reprodução pelo player oficial do YouTube incorporado. O vídeo e o áudio são entregues pelo próprio YouTube.
+            </p>
+        </div>
+    </main>
+
+    <script type="module" src="../assets/js/apps/musica.js?v=22"></script>
+</body>
+</html>

@@ -102,7 +102,7 @@ async function inicializar() {
     // Se houver sessão com e-mail não autorizado, a sessão é encerrada
     // (signOut) e o usuário é redirecionado para a tela de login.
     const acesso = await validarSessaoAtual({
-        redirecionarPara: "UTILS/Login.html"
+        redirecionarPara: "pages/login.html"
     });
 
     if (!acesso.ok) {
@@ -122,7 +122,7 @@ async function inicializar() {
         if (user) {
             // Revalida a whitelist (login acabou de acontecer)
             const check = await validarSessaoAtual({
-                redirecionarPara: "UTILS/Login.html"
+                redirecionarPara: "pages/login.html"
             });
 
             if (!check.ok) {

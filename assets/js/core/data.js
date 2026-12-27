@@ -330,7 +330,7 @@ export async function listarEncontros(forceRefresh = false) {
     
     // Fallback: JSON local
     try {
-        const response = await fetch('./JSON/encontros.json');
+        const response = await fetch(new URL('../../assets/data/encontros.json', import.meta.url));
         if (!response.ok) throw new Error('Falha ao carregar JSON local');
         const encontros = await response.json();
         publicDataCache.encontros = encontros.map(e => ({
@@ -351,7 +351,7 @@ export async function listarEncontros(forceRefresh = false) {
  * Estratégia "stale-while-revalidate" (carregamento instantâneo):
  *   1. cache em memória            -> instantâneo
  *   2. cache no localStorage       -> instantâneo (sem rede)
- *   3. JSON local (JSON/Poemas.json)-> instantâneo (sem rede)
+ *   3. JSON local (assets/data/poemas.json)-> instantâneo (sem rede)
  *   4. Supabase                    -> fonte da verdade (em segundo plano)
  *
  * Antes, a página ficava esperando uma ida ao Supabase (centenas de ms
@@ -466,9 +466,9 @@ function gravarCacheLocalPoemas(poemas) {
 
 async function buscarPoemasDoJsonLocal() {
     try {
-        // Caminho resolvido a partir do próprio módulo (/JS/data.js),
-        // então funciona igual na raiz e dentro de /UTILS/ (sem 404).
-        const url = new URL('../JSON/Poemas.json', import.meta.url);
+        // Caminho resolvido a partir do próprio módulo (assets/js/core/data.js),
+        // então funciona igual em qualquer página (sem 404).
+        const url = new URL('../../assets/data/poemas.json', import.meta.url);
         const response = await fetch(url);
         if (!response.ok) throw new Error('Falha ao carregar JSON local');
 

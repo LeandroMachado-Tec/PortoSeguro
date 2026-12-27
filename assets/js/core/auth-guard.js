@@ -12,7 +12,7 @@
  * Uso:
  *   import { validarSessaoAtual, emailPermitido, mensagemAcessoNegado } from './auth-guard.js';
  *
- *   const acesso = await validarSessaoAtual({ redirecionarPara: 'UTILS/Login.html' });
+ *   const acesso = await validarSessaoAtual({ redirecionarPara: 'pages/login.html' });
  *   if (!acesso.ok) return; // sessão encerrada + redirecionado
  */
 
@@ -247,7 +247,7 @@ export async function validarSessaoAtual(opcoes = {}) {
 
 /**
  * Atalho para proteger uma página inteira.
- * @param {string} caminhoLogin - Ex.: 'UTILS/Login.html' ou 'Login.html'
+ * @param {string} caminhoLogin - Ex.: 'pages/login.html'
  * @returns {Promise<{ok: boolean, user: Object|null, motivo: string}>}
  */
 export async function protegerPagina(caminhoLogin) {

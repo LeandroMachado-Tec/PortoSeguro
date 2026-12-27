@@ -8,14 +8,14 @@
  *  - Definição de nova senha (quando chega pelo link de recuperação)
  */
 
-import { getSupabaseClient, isSupabaseConfigured } from './supabase-config.js?v=21';
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=21';
+import { getSupabaseClient, isSupabaseConfigured } from '../core/supabase-config.js?v=21';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from '../core/brand.js?v=21';
 import {
     emailPermitido,
     encerrarSessao,
     mensagemAcessoNegado,
     validarSessaoAtual
-} from './auth-guard.js?v=21';
+} from '../core/auth-guard.js?v=21';
 
 // ============================================================
 // ELEMENTOS DA PÁGINA

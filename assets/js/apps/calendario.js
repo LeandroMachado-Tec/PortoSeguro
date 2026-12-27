@@ -11,14 +11,14 @@
      viram eventos do usuário.
    ========================================================== */
 
-import { validarSessaoAtual } from './auth-guard.js?v=21';
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=21';
+import { validarSessaoAtual } from '../core/auth-guard.js?v=21';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from '../core/brand.js?v=21';
 import {
     obterEventos,
     salvarEvento,
     removerEvento,
     origemEventos
-} from './data.js?v=21';
+} from '../core/data.js?v=21';
 import * as C from './calendario-comum.js?v=21';
 import { carregarFeriados, feriadosPorData } from './calendario-feriados.js?v=21';
 

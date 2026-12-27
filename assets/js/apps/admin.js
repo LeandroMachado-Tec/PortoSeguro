@@ -15,7 +15,7 @@
    Aqui o front-end apenas esconde a área para quem não é admin.
    ========================================================== */
 
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=21';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from '../core/brand.js?v=21';
 import { validarAcessoAdmin } from './admin-guard.js?v=21';
 import {
     listarEncontrosAdmin,

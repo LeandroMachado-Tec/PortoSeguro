@@ -12,8 +12,8 @@
      ferramentas — nunca arquivos, nomes ou conteúdo.
    ========================================================== */
 
-import { validarSessaoAtual } from './auth-guard.js?v=21';
-import { carregarMarcaComFoto, observarMarcaCompartilhada } from './brand.js?v=21';
+import { validarSessaoAtual } from '../core/auth-guard.js?v=21';
+import { carregarMarcaComFoto, observarMarcaCompartilhada } from '../core/brand.js?v=21';
 import {
     CATEGORIAS,
     MAPA_CATEGORIAS,

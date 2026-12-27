@@ -22,19 +22,19 @@ import {
     isSupabaseConfigured,
     obterUsuario,
     observarAuth
-} from './data.js?v=21';
+} from '../core/data.js?v=21';
 
 import {
     aplicarFotoPerfilNaMarca,
     restaurarMarcaPadrao,
     carregarMarcaComFoto,
     observarMarcaCompartilhada
-} from './brand.js?v=21';
+} from '../core/brand.js?v=21';
 
 import {
     validarSessaoAtual,
     mensagemAcessoNegado
-} from './auth-guard.js?v=21';
+} from '../core/auth-guard.js?v=21';
 
 import { ehAdmin } from './admin-guard.js?v=21';
 

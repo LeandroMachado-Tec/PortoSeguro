@@ -390,11 +390,16 @@
 
                             <div class="admin-form-rodape">
                                 <span id="admin-encontro-status" class="admin-status" role="status">
-                                    Preencha os campos e clique em “Adicionar”.
+                                    Preencha os campos e clique em “Adicionar encontro”.
                                 </span>
-                                <button type="submit" class="admin-btn admin-btn--primario">
-                                    <span aria-hidden="true">＋</span> Adicionar encontro
-                                </button>
+                                <div class="admin-acoes">
+                                    <button id="admin-encontro-cancelar" type="button" class="admin-btn" hidden>
+                                        Cancelar edição
+                                    </button>
+                                    <button type="submit" class="admin-btn admin-btn--primario">
+                                        <span aria-hidden="true">＋</span> Adicionar encontro
+                                    </button>
+                                </div>
                             </div>
                         </form>
 
@@ -504,6 +509,6 @@
 
     <!-- Supabase JS Client (CDN) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-    <script type="module" src="../assets/js/apps/admin.js?v=21"></script>
+    <script type="module" src="../assets/js/apps/admin.js?v=22"></script>
 </body>
 </html>

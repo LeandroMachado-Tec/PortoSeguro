@@ -290,16 +290,9 @@ export function categoriasDe(encontros) {
     return [...set].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
 
-/**
- * Cria um novo encontro.
- * @param {{categoria: string, icone: string, titulo: string, descricao: string,
- *          duracao: string, custo: string, link: string, linkTexto: string}} dados
- * @returns {Promise<Object>}
- */
-export async function criarEncontroAdmin(dados) {
-    const supabase = cliente();
-
-    const payload = {
+/** Monta o payload de um encontro (criação e edição) */
+function payloadEncontro(dados) {
+    return {
         categoria: limpar(dados.categoria),
         icone: limpar(dados.icone) || '💌',
         titulo: limpar(dados.titulo),
@@ -309,10 +302,44 @@ export async function criarEncontroAdmin(dados) {
         link: limpar(dados.link) || null,
         link_texto: limpar(dados.linkTexto) || null
     };
+}
+
+/**
+ * Cria um novo encontro.
+ * @param {{categoria: string, icone: string, titulo: string, descricao: string,
+ *          duracao: string, custo: string, link: string, linkTexto: string}} dados
+ * @returns {Promise<Object>}
+ */
+export async function criarEncontroAdmin(dados) {
+    const supabase = cliente();
 
     const { data, error } = await supabase
         .from('encontros')
-        .insert(payload)
+        .insert(payloadEncontro(dados))
+        .select()
+        .single();
+
+    if (error) throw error;
+
+    return data;
+}
+
+/**
+ * Atualiza um encontro existente pelo id.
+ * @param {string} id
+ * @param {{categoria: string, icone: string, titulo: string, descricao: string,
+ *          duracao: string, custo: string, link: string, linkTexto: string}} dados
+ * @returns {Promise<Object>}
+ */
+export async function atualizarEncontroAdmin(id, dados) {
+    if (!id) throw new Error('Encontro sem identificador para atualizar.');
+
+    const supabase = cliente();
+
+    const { data, error } = await supabase
+        .from('encontros')
+        .update(payloadEncontro(dados))
+        .eq('id', id)
         .select()
         .single();
 

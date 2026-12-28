@@ -7,7 +7,7 @@
    Apps:
      - Tipos de Encontro: criar/editar/excluir os tipos (categorias)
                           e escolher quais campos cada tipo libera
-     - Encontros:         adicionar/excluir os encontros — o formulário
+     - Encontros:         adicionar/editar/excluir os encontros — o formulário
                           mostra só os campos do tipo escolhido
      - Poemas:            adicionar/excluir poemas
 
@@ -20,6 +20,7 @@ import { validarAcessoAdmin } from '../core/admin-guard.js?v=21';
 import {
     listarEncontrosAdmin,
     criarEncontroAdmin,
+    atualizarEncontroAdmin,
     removerEncontroAdmin,
     listarPoemasAdmin,
     criarPoemaAdmin,
@@ -33,7 +34,7 @@ import {
     todosOsCampos,
     tiposDerivadosDeEncontros,
     CAMPOS_TIPO
-} from './admin-data.js?v=21';
+} from './admin-data.js?v=22';
 
 // Marca "R + PP" compartilhada
 carregarMarcaComFoto();
@@ -232,6 +233,7 @@ const elEncontro = {
     custo: document.getElementById('admin-encontro-custo'),
     link: document.getElementById('admin-encontro-link'),
     linkTexto: document.getElementById('admin-encontro-link-texto'),
+    cancelar: document.getElementById('admin-encontro-cancelar'),
     status: document.getElementById('admin-encontro-status'),
     busca: document.getElementById('admin-encontros-busca'),
     lista: document.getElementById('admin-encontros-lista'),
@@ -241,6 +243,24 @@ const elEncontro = {
 
 let encontros = [];
 let encontroParaExcluir = null;
+let encontroEmEdicao = null;
+
+/** Texto do botão principal do form de encontros */
+function rotuloBotaoEncontro() {
+    const botao = elEncontro.form?.querySelector('button[type="submit"]');
+    if (!botao) return;
+
+    botao.textContent = '';
+
+    const icone = document.createElement('span');
+    icone.setAttribute('aria-hidden', 'true');
+    icone.textContent = encontroEmEdicao ? '💾' : '＋';
+
+    const texto = document.createElement('span');
+    texto.textContent = encontroEmEdicao ? 'Salvar alterações' : 'Adicionar encontro';
+
+    botao.append(icone, texto);
+}
 
 /** Valor da opção "criar novo tipo" no combobox */
 const OPCAO_NOVO_TIPO = '__novo_tipo__';
@@ -260,10 +280,11 @@ const CAMPOS_ENCONTRO = {
  */
 function aplicarCamposDoTipo() {
     const opcao = elEncontro.categoria?.value || '';
-    const ehNovo = opcao === OPCAO_NOVO_TIPO;
+    const ehNovo = !encontroEmEdicao && opcao === OPCAO_NOVO_TIPO;
 
     if (elEncontro.tipoTexto) {
         elEncontro.tipoTexto.hidden = !ehNovo;
+        if (!ehNovo) elEncontro.tipoTexto.value = '';
     }
 
     const tipo = ehNovo ? null : tipos.find((item) => item.nome === opcao);
@@ -283,20 +304,20 @@ function aplicarCamposDoTipo() {
 }
 
 /** Preenche o combobox com os tipos cadastrados */
-function preencherCategorias() {
+function preencherCategorias(valorSelecionado = elEncontro.categoria?.value || '') {
     if (!elEncontro.categoria) return;
-
-    const selecionadaAtual = elEncontro.categoria.value;
 
     elEncontro.categoria.textContent = '';
 
-    if (tipos.length === 0) {
+    if (tipos.length === 0 && !valorSelecionado) {
         const opcao = document.createElement('option');
         opcao.value = '';
         opcao.textContent = 'Nenhum tipo cadastrado ainda';
         elEncontro.categoria.appendChild(opcao);
         return;
     }
+
+    const nomes = new Set(tipos.map((tipo) => tipo.nome));
 
     tipos.forEach((tipo) => {
         const opcao = document.createElement('option');
@@ -305,14 +326,26 @@ function preencherCategorias() {
         elEncontro.categoria.appendChild(opcao);
     });
 
-    // Opção para criar um tipo novo (com todos os campos liberados)
+    // Categoria do encontro em edição que não está mais na lista de tipos
+    if (valorSelecionado && !nomes.has(valorSelecionado)) {
+        const opcaoAtual = document.createElement('option');
+        opcaoAtual.value = valorSelecionado;
+        opcaoAtual.textContent = valorSelecionado;
+        elEncontro.categoria.appendChild(opcaoAtual);
+        nomes.add(valorSelecionado);
+    }
+
+    // Opção para criar um tipo novo (com todos os campos liberados).
+    // Ao editar um encontro, a categoria precisa ser um tipo existente.
     const opcaoNova = document.createElement('option');
     opcaoNova.value = OPCAO_NOVO_TIPO;
     opcaoNova.textContent = '➕ Criar um tipo novo…';
+    opcaoNova.disabled = Boolean(encontroEmEdicao);
     elEncontro.categoria.appendChild(opcaoNova);
 
-    const existeSelecionada = tipos.some((tipo) => tipo.nome === selecionadaAtual);
-    elEncontro.categoria.value = existeSelecionada ? selecionadaAtual : (tipos[0]?.nome || '');
+    elEncontro.categoria.value = nomes.has(valorSelecionado)
+        ? valorSelecionado
+        : (tipos[0]?.nome || '');
 }
 
 /** Renderiza a lista de encontros */
@@ -358,6 +391,16 @@ function renderizarEncontros() {
 
         corpo.append(titulo, meta);
 
+        const acoes = document.createElement('span');
+        acoes.className = 'admin-item-acoes';
+
+        const botaoEditar = document.createElement('button');
+        botaoEditar.type = 'button';
+        botaoEditar.className = 'admin-btn admin-btn--pequeno';
+        botaoEditar.textContent = 'Editar';
+        botaoEditar.setAttribute('aria-label', `Editar o encontro ${encontro.titulo || '(sem título)'}`);
+        botaoEditar.addEventListener('click', () => editarEncontro(encontro));
+
         const botao = document.createElement('button');
         botao.type = 'button';
         botao.className = 'admin-btn admin-btn--perigo admin-btn--pequeno';
@@ -365,7 +408,9 @@ function renderizarEncontros() {
         botao.setAttribute('aria-label', `Excluir o encontro ${encontro.titulo || '(sem título)'}`);
         botao.addEventListener('click', () => confirmarExclusaoEncontro(encontro, botao));
 
-        item.append(icone, corpo, botao);
+        acoes.append(botaoEditar, botao);
+
+        item.append(icone, corpo, acoes);
         elEncontro.lista.appendChild(item);
     });
 
@@ -377,6 +422,61 @@ function renderizarEncontros() {
         elEncontro.contador.textContent = String(encontros.length);
         elEncontro.contador.hidden = encontros.length === 0;
     }
+}
+
+/** Preenche o formulário para editar um encontro */
+function editarEncontro(encontro) {
+    if (!elEncontro.form) return;
+
+    encontroEmEdicao = encontro;
+
+    preencherCategorias(encontro.categoria || '');
+
+    if (elEncontro.icone) elEncontro.icone.value = encontro.icone || '';
+    if (elEncontro.titulo) elEncontro.titulo.value = encontro.titulo || '';
+    if (elEncontro.descricao) elEncontro.descricao.value = encontro.descricao || '';
+    if (elEncontro.duracao) elEncontro.duracao.value = encontro.duracao || '';
+    if (elEncontro.custo) elEncontro.custo.value = encontro.custo || '';
+    if (elEncontro.link) elEncontro.link.value = encontro.link || '';
+    if (elEncontro.linkTexto) {
+        elEncontro.linkTexto.value = encontro.link_texto ?? encontro.linkTexto ?? '';
+    }
+
+    aplicarCamposDoTipo();
+
+    if (elEncontro.cancelar) elEncontro.cancelar.hidden = false;
+    rotuloBotaoEncontro();
+
+    definirStatus(
+        elEncontro.status,
+        `Editando o encontro “${encontro.titulo || '(sem título)'}”.`,
+        ''
+    );
+
+    renderizarEncontros();
+
+    elEncontro.titulo?.focus();
+    elEncontro.titulo?.scrollIntoView({ block: 'center' });
+}
+
+/** Volta o formulário para o modo "adicionar" */
+function cancelarEdicaoEncontro() {
+    encontroEmEdicao = null;
+
+    elEncontro.form?.reset();
+    preencherCategorias();
+    aplicarCamposDoTipo();
+
+    if (elEncontro.cancelar) elEncontro.cancelar.hidden = true;
+    rotuloBotaoEncontro();
+
+    definirStatus(
+        elEncontro.status,
+        'Preencha os campos e clique em “Adicionar encontro”.',
+        ''
+    );
+
+    renderizarEncontros();
 }
 
 /** Exclusão em dois passos (evita apagar sem querer) */
@@ -420,20 +520,23 @@ async function carregarEncontros() {
     }
 }
 
-/** Salva um novo encontro */
+/** Salva um encontro (novo ou editando) */
 async function salvarEncontro(evento) {
     evento.preventDefault();
 
     if (!elEncontro.form) return;
 
+    const editando = Boolean(encontroEmEdicao);
     const titulo = (elEncontro.titulo?.value || '').trim();
     const opcao = elEncontro.categoria?.value || '';
-    const ehNovoTipo = opcao === OPCAO_NOVO_TIPO;
+    const ehNovoTipo = !editando && opcao === OPCAO_NOVO_TIPO;
 
     const tipo = ehNovoTipo ? null : tipos.find((item) => item.nome === opcao);
     const categoria = ehNovoTipo
         ? (elEncontro.tipoTexto?.value || '').trim()
-        : (tipo?.nome || '').trim();
+        : (editando
+            ? (opcao === OPCAO_NOVO_TIPO ? '' : opcao.trim())
+            : (tipo?.nome || '').trim());
 
     if (!titulo) {
         definirStatus(elEncontro.status, 'Escreva o título do encontro.', 'erro');
@@ -459,6 +562,17 @@ async function salvarEncontro(evento) {
     // Campos liberados: do tipo escolhido (ou todos, se for um tipo novo)
     const campos = ehNovoTipo ? todosOsCampos() : normalizarCampos(tipo?.campos);
 
+    const dados = {
+        categoria,
+        icone: elEncontro.icone?.value || (tipo?.icone || ''),
+        titulo,
+        descricao: elEncontro.descricao?.value || '',
+        duracao: campos.duracao ? (elEncontro.duracao?.value || '') : '',
+        custo: campos.custo ? (elEncontro.custo?.value || '') : '',
+        link: campos.link ? (elEncontro.link?.value || '') : '',
+        linkTexto: campos.link_texto ? (elEncontro.linkTexto?.value || '') : ''
+    };
+
     try {
         // Tipo novo: cria o tipo junto (com TODOS os campos liberados)
         if (ehNovoTipo) {
@@ -474,22 +588,22 @@ async function salvarEncontro(evento) {
             }
         }
 
-        await criarEncontroAdmin({
-            categoria,
-            icone: elEncontro.icone?.value || (tipo?.icone || ''),
-            titulo,
-            descricao: elEncontro.descricao?.value || '',
-            duracao: campos.duracao ? (elEncontro.duracao?.value || '') : '',
-            custo: campos.custo ? (elEncontro.custo?.value || '') : '',
-            link: campos.link ? (elEncontro.link?.value || '') : '',
-            linkTexto: campos.link_texto ? (elEncontro.linkTexto?.value || '') : ''
-        });
-
-        elEncontro.form.reset();
+        if (editando) {
+            await atualizarEncontroAdmin(encontroEmEdicao.id, dados);
+            cancelarEdicaoEncontro();
+        } else {
+            await criarEncontroAdmin(dados);
+            elEncontro.form.reset();
+        }
 
         await carregarEncontros();
-        definirStatus(elEncontro.status, `“${titulo}” foi adicionado ao site.`, 'ok');
-        mostrarToast('Encontro adicionado');
+        if (editando) {
+            definirStatus(elEncontro.status, `“${titulo}” foi atualizado.`, 'ok');
+            mostrarToast('Encontro atualizado');
+        } else {
+            definirStatus(elEncontro.status, `“${titulo}” foi adicionado ao site.`, 'ok');
+            mostrarToast('Encontro adicionado');
+        }
     } catch (error) {
         definirStatus(elEncontro.status, traduzirErroAdmin(error), 'erro');
         mostrarToast('Não foi possível salvar', 'erro');
@@ -504,6 +618,12 @@ async function excluirEncontro(encontro) {
 
     try {
         await removerEncontroAdmin(encontro.id);
+
+        // Se o encontro excluído estava sendo editado, sai do modo edição
+        if (encontroEmEdicao?.id === encontro.id) {
+            cancelarEdicaoEncontro();
+        }
+
         await carregarEncontros();
         definirStatus(elEncontro.status, `“${encontro.titulo || 'Encontro'}” foi excluído.`, 'ok');
         mostrarToast('Encontro excluído');
@@ -515,6 +635,8 @@ async function excluirEncontro(encontro) {
 
 elEncontro.form?.addEventListener('submit', salvarEncontro);
 elEncontro.busca?.addEventListener('input', renderizarEncontros);
+elEncontro.cancelar?.addEventListener('click', cancelarEdicaoEncontro);
+rotuloBotaoEncontro();
 
 elEncontro.categoria?.addEventListener('change', () => {
     aplicarCamposDoTipo();
